@@ -19,15 +19,13 @@ class ManagerPermissionsTest {
     @Test void linkageErrorDenies() {
         assertFalse(ManagerPermissions.evaluate(true, () -> { throw new NoClassDefFoundError("x"); }));
     }
-    @Test void wildcardTrueIsNotAnExplicitGrant() {
-        assertEquals(Decision.UNDEFINED, ManagerPermissions.withoutWildcard(Decision.TRUE, Decision.TRUE));
-        assertEquals(Decision.TRUE, ManagerPermissions.withoutWildcard(Decision.TRUE, Decision.UNDEFINED));
-        assertEquals(Decision.FALSE, ManagerPermissions.withoutWildcard(Decision.FALSE, Decision.TRUE));
-        assertFalse(ManagerPermissions.evaluate(false, () -> ManagerPermissions.withoutWildcard(Decision.TRUE, Decision.TRUE)));
-        assertTrue(ManagerPermissions.evaluate(true, () -> ManagerPermissions.withoutWildcard(Decision.TRUE, Decision.TRUE)));
-    }
-    @Test void probeSitsUnderTheSameParentSoEveryWildcardLevelMatchesIt() {
-        assertEquals("zianmanager.dungeon.zian-wildcard-probe", ManagerPermissions.probe("zianmanager.dungeon.bypass"));
-        assertEquals("zian-wildcard-probe", ManagerPermissions.probe("admin"));
+    @Test void wildcardOnlyTrueIsNotAnExplicitGrant() {
+        assertEquals(Decision.UNDEFINED, ManagerPermissions.withoutWildcard(Decision.TRUE, false));
+        assertEquals(Decision.TRUE, ManagerPermissions.withoutWildcard(Decision.TRUE, true));
+        assertEquals(Decision.FALSE, ManagerPermissions.withoutWildcard(Decision.FALSE, false));
+        assertEquals(Decision.FALSE, ManagerPermissions.withoutWildcard(Decision.FALSE, true));
+        assertFalse(ManagerPermissions.evaluate(false, () -> ManagerPermissions.withoutWildcard(Decision.TRUE, false)));
+        assertTrue(ManagerPermissions.evaluate(true, () -> ManagerPermissions.withoutWildcard(Decision.TRUE, false)));
+        assertTrue(ManagerPermissions.evaluate(false, () -> ManagerPermissions.withoutWildcard(Decision.TRUE, true)));
     }
 }

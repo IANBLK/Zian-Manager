@@ -11,7 +11,7 @@ public final class ManagerPermissions {
         return evaluate(administrative ? source.hasPermission(2) : true, () -> {
             try {
                 var decision = LuckPermsLookup.lookup(source.getPlayer(), "zianmanager." + action);
-                return administrative ? withoutWildcard(decision, LuckPermsLookup.lookup(source.getPlayer(), probe("zianmanager." + action))) : decision;
+                return administrative && decision == LuckPermsLookup.Decision.TRUE ? withoutWildcard(decision, LuckPermsLookup.explicitNode(source.getPlayer(), "zianmanager." + action)) : decision;
             } catch (ReflectiveOperationException exception) {
                 throw new IllegalStateException(exception);
             }
@@ -29,21 +29,16 @@ public final class ManagerPermissions {
         }
     }
 
-    /** A node that cannot exist explicitly; if it resolves TRUE, a wildcard (`*`, `zianmanager.*`) is granting. */
-    static String probe(String node) {
-        int dot = node.lastIndexOf('.');
-        return (dot < 0 ? "" : node.substring(0, dot + 1)) + "zian-wildcard-probe";
-    }
-
-    /** A TRUE that a wildcard could also produce does not count for administrative or privileged nodes. */
-    static LuckPermsLookup.Decision withoutWildcard(LuckPermsLookup.Decision decision, LuckPermsLookup.Decision probe) {
-        return decision == LuckPermsLookup.Decision.TRUE && probe == LuckPermsLookup.Decision.TRUE ? LuckPermsLookup.Decision.UNDEFINED : decision;
+    /** A TRUE that comes only from a wildcard (`*`, `zianmanager.*`) does not count for administrative or privileged nodes; an explicit FALSE is untouched. */
+    static LuckPermsLookup.Decision withoutWildcard(LuckPermsLookup.Decision decision, boolean exactNodeGranted) {
+        return decision == LuckPermsLookup.Decision.TRUE && !exactNodeGranted ? LuckPermsLookup.Decision.UNDEFINED : decision;
     }
 
     /** Explicit grant only: wildcards never give privileges such as the dungeon time bypass. */
     public static boolean explicitlyGranted(net.minecraft.server.level.ServerPlayer player, String node) {
         try {
-            return withoutWildcard(LuckPermsLookup.lookup(player, node), LuckPermsLookup.lookup(player, probe(node))) == LuckPermsLookup.Decision.TRUE;
+            var decision = LuckPermsLookup.lookup(player, node);
+            return decision == LuckPermsLookup.Decision.TRUE && LuckPermsLookup.explicitNode(player, node);
         } catch (ReflectiveOperationException | RuntimeException | LinkageError exception) {
             return false;
         }

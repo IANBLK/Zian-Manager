@@ -9,6 +9,7 @@ import net.luckperms.api.cacheddata.CachedPermissionData;
 import net.luckperms.api.util.Tristate;
 import org.junit.jupiter.api.Test;
 import java.lang.reflect.Proxy;
+import java.util.List;
 import java.util.UUID;
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -36,6 +37,22 @@ class LuckPermsLookupTest {
         removeProvider();
         assertThrows(ReflectiveOperationException.class, () ->
                 LuckPermsLookup.lookup(UUID.randomUUID(), getClass().getClassLoader(), "zianmanager.medals"));
+    }
+    @Test void explicitNodeIgnoresWildcardsAndNegatedNodes() throws Exception {
+        UUID player = UUID.randomUUID();
+        String node = "zianmanager.admin";
+        assertTrue(explicit(player, node, List.of(entry("*", true), entry(node, true))));
+        assertFalse(explicit(player, node, List.of(entry("*", true), entry("zianmanager.*", true))));
+        assertFalse(explicit(player, node, List.of(entry(node, false))));
+    }
+    private static net.luckperms.api.node.types.PermissionNode entry(String key, boolean value) {
+        return proxy(net.luckperms.api.node.types.PermissionNode.class, (method, args) -> method.equals("getKey") ? key : method.equals("getValue") ? value : null);
+    }
+    private static boolean explicit(UUID player, String node, List<?> nodes) throws Exception {
+        User user = proxy(User.class, (method, args) -> method.equals("getQueryOptions") ? proxy(net.luckperms.api.query.QueryOptions.class, (m, x) -> null) : nodes);
+        UserManager users = proxy(UserManager.class, (method, args) -> user);
+        installProvider(proxy(LuckPerms.class, (method, args) -> users));
+        try { return LuckPermsLookup.explicitNode(player, LuckPermsLookupTest.class.getClassLoader(), node); } finally { removeProvider(); }
     }
     private static void installProvider(LuckPerms api) throws Exception {
         var method = LuckPermsProvider.class.getDeclaredMethod("register", LuckPerms.class);

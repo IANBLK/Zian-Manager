@@ -15,4 +15,5 @@ class WorldTimeDefaultsTest {
   assertEquals(10800,new DailyDungeonTime(dir.resolve("nether.json")).used(id,day));assertEquals(600,new DailyDungeonTime(dir.resolve("end.json")).used(id,day));assertEquals(0,all.get("farmeo").used(id,day));assertEquals(1800,all.get("farmeo").bonus(id,day));assertEquals(0,all.get("dungeon").used(id,day));assertEquals(0,all.get("end").bonus(id,day));
   for(var time:all.values()){assertEquals(0,time.used(id,day.plusDays(1)));assertEquals(0,time.bonus(id,day.plusDays(1)));}
  }
+ @org.junit.jupiter.api.Test void unreadableProfileSettingsBlockTheDefaultWorlds(){var blocked=WorldTimeDefaults.blocked(WorldTimeDefaults.farming("nether"));org.junit.jupiter.api.Assertions.assertTrue(blocked.enabled());org.junit.jupiter.api.Assertions.assertEquals(WorldTimeDefaults.farming("nether").worlds(),blocked.worlds());}
 }

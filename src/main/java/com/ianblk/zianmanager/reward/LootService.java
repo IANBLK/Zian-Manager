@@ -24,7 +24,10 @@ public final class LootService {
     public void tick(){for(var e:animationGate.ready(server.getTickCount())){var player=server.getPlayerList().getPlayer(e.player());if(player==null)continue;try{deliver(player,e.claim());}catch(Exception error){com.ianblk.zianmanager.ZianManager.LOGGER.error("Delayed chest delivery preserved for review player={} claim={}",e.player(),e.claim(),error);player.sendSystemMessage(com.ianblk.zianmanager.Messages.format(Component.translatableWithFallback("zianmanager.loot.delivery_failed","No se pudo completar la entrega. Tu recompensa sigue registrada; consulta /zianmanager pending.")));}}}
     private final MinecraftServer server;private final ManagerStore store;private final RewardJournal journal;private final com.ianblk.zianmanager.core.KeyLedger keys;
     public LootService(MinecraftServer server,ManagerStore store) throws java.io.IOException{
-        this.server=server;this.store=store;keys=new com.ianblk.zianmanager.core.KeyLedger(server.getWorldPath(LevelResource.ROOT).resolve("data/zianmanager/keys.json"));journal=RewardJournal.open(server.getWorldPath(LevelResource.ROOT).resolve("data/zianmanager/claims.json"));
+        this.server=server;this.store=store;var keyFile=server.getWorldPath(LevelResource.ROOT).resolve("data/zianmanager/keys.json");var claimFile=server.getWorldPath(LevelResource.ROOT).resolve("data/zianmanager/claims.json");
+        if(com.ianblk.zianmanager.core.KeyStorageMaintenance.ensureSharded(keyFile))com.ianblk.zianmanager.ZianManager.LOGGER.info("Zian Manager: keys.json migrated to per-player files; backup kept as keys.json.archive-*");
+        if(RewardStorageMaintenance.ensureSharded(claimFile))com.ianblk.zianmanager.ZianManager.LOGGER.info("Zian Manager: claims.json migrated to per-player files; backup kept as claims.json.archive-*");
+        keys=new com.ianblk.zianmanager.core.KeyLedger(keyFile);journal=RewardJournal.open(claimFile);
     }
     private com.ianblk.zianmanager.core.HumanReferences references;
     private com.ianblk.zianmanager.core.HumanReferences references(){if(references==null)try{references=new com.ianblk.zianmanager.core.HumanReferences(server.getWorldPath(LevelResource.ROOT).resolve("data/zianmanager/references.json"),"PREMIO");}catch(java.io.IOException e){throw new IllegalStateException(e);}return references;}

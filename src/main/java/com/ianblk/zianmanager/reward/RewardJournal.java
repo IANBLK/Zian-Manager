@@ -95,7 +95,7 @@ public class RewardJournal {
 
   public synchronized RewardClaim latest(UUID player, String trainer) {
     var active=latest.get(key(player,trainer));
-    try{String source=key(player,trainer);if(!retiredLatest.containsKey(source))retiredLatest.put(source,archived(StorageFiles.retiredReward(path,player,trainer,null)));var stored=retiredLatest.get(source);return stored!=null&&(active==null||stored.cycle()>active.cycle())?stored:active;}catch(IOException error){healthy=false;throw new java.io.UncheckedIOException(error);}
+    try{String source=key(player,trainer);if(!retiredLatest.containsKey(source))retiredLatest.put(source,archived(StorageFiles.retiredReward(path,player,trainer,null)));var stored=retiredLatest.get(source);return stored!=null&&(active==null||stored.cycle()>active.cycle())?stored:active;}catch(IOException error){healthy=false;com.ianblk.zianmanager.OpAlerts.rewards();throw new java.io.UncheckedIOException(error);}
   }
 
   public synchronized long remaining(
@@ -183,7 +183,7 @@ public class RewardJournal {
 
   public synchronized RewardClaim get(UUID id) {
     var active=claims.get(id);if(active!=null)return active;
-    try{return archived(StorageFiles.retiredReward(path,null,null,id));}catch(IOException error){healthy=false;throw new java.io.UncheckedIOException(error);}
+    try{return archived(StorageFiles.retiredReward(path,null,null,id));}catch(IOException error){healthy=false;com.ianblk.zianmanager.OpAlerts.rewards();throw new java.io.UncheckedIOException(error);}
   }
 
   public synchronized List<RewardClaim> forPlayer(UUID player) {
@@ -270,6 +270,7 @@ public class RewardJournal {
       reindex();
     } catch (IOException error) {
       healthy = false;
+      com.ianblk.zianmanager.OpAlerts.rewards();
       throw error;
     }
   }

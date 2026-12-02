@@ -51,8 +51,9 @@ public final class ManagerRuntime {
         NeoForge.EVENT_BUS.addListener((ServerStartedEvent e)->start(e.getServer()));
         NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST,(net.neoforged.neoforge.event.entity.EntityTravelToDimensionEvent e)->{if(worldTime!=null && e.getEntity() instanceof ServerPlayer player && worldTime.denyTravel(player,e.getDimension()))e.setCanceled(true);});
         NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.entity.player.PlayerEvent.PlayerChangedDimensionEvent e)->{if(worldTime!=null && e.getEntity() instanceof ServerPlayer player)worldTime.changedDimension(player);});
+        NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.entity.player.PlayerEvent.PlayerLoggedInEvent e)->{if(e.getEntity() instanceof ServerPlayer player)OpAlerts.joined(player);});
         NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.entity.player.PlayerEvent.PlayerLoggedOutEvent e)->{if(worldTime!=null)worldTime.logout(e.getEntity().getUUID());});
-        NeoForge.EVENT_BUS.addListener((ServerStoppedEvent e)->{if(worldTime!=null)worldTime.flush();bars.values().forEach(ServerBossEvent::removeAllPlayers);bars.clear();previews.values().forEach(Entity::discard);previews.clear();deaths.clear();sessions.clear();missing.clear();spawnRetry.clear();keyUseGate.clear();holograms.clear();server=null;store=null;ledger=null;loot=null;npcCommands=null;dungeonTime=null;worldTime=null;});
+        NeoForge.EVENT_BUS.addListener((ServerStoppedEvent e)->{if(worldTime!=null)worldTime.flush();OpAlerts.unbind();bars.values().forEach(ServerBossEvent::removeAllPlayers);bars.clear();previews.values().forEach(Entity::discard);previews.clear();deaths.clear();sessions.clear();missing.clear();spawnRetry.clear();keyUseGate.clear();holograms.clear();server=null;store=null;ledger=null;loot=null;npcCommands=null;dungeonTime=null;worldTime=null;});
         NeoForge.EVENT_BUS.addListener(this::tick);
         NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST,this::drops);
         NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST,(net.neoforged.neoforge.event.entity.living.LivingDeathEvent e)->{
@@ -80,10 +81,10 @@ public final class ManagerRuntime {
             }
         });
     }
-    private void start(MinecraftServer value){server=value;ticks=0;try{
+    private void start(MinecraftServer value){server=value;OpAlerts.bind(value);ticks=0;try{
         var base=server.getWorldPath(LevelResource.ROOT).resolve("data/zianmanager");store=new ManagerStore(base.resolve("definitions.json"));ledger=new EncounterLedger(base.resolve("encounters.json"));for(var c:List.copyOf(store.data().chests().values()))if(c.block().equals("zianmanager:dungeon_chest"))store.put(new ChestSpec(c.uuid(),c.dimension(),c.x(),c.y(),c.z(),c.loot(),c.minutes(),"zianmanager:loot_common_crate",c.facing()));loot=new LootService(server,store);npcCommands=new NpcCommands(base.resolve("npc_commands.json"));new NpcTrading(base.resolve("npc_trades.json"));entrances=new com.ianblk.zianmanager.core.DungeonEntrances(base.resolve("dungeon_entrances.json"));dungeonTime=new DungeonTimeRuntime(server,base,"dungeon",DailyDungeonTime.Settings.defaults(),true);worldTime=new WorldTimeRuntime(server,base,()->dungeonTime);
         ZianManager.LOGGER.info("Zian Manager ready: {} archived mob definitions, {} legacy zones, {} preserved reward tables; chests, NPCs, vaults and world time",store.data().mobs().size(),store.data().zones().size(),store.data().loot().size());
-    }catch(Exception error){store=null;ledger=null;loot=null;npcCommands=null;ZianManager.LOGGER.error("Zian Manager unavailable; source files preserved",error);}}
+    }catch(Exception error){store=null;ledger=null;loot=null;npcCommands=null;ZianManager.LOGGER.error("Zian Manager unavailable; source files preserved",error);OpAlerts.start();}}
     private void ready(){if(server==null || store==null || ledger==null || loot==null)throw new IllegalStateException("Zian Manager no está listo; revisa sus archivos");}
     private boolean admin(ServerPlayer player){return ManagerPermissions.allows(player.createCommandSourceStack(),"admin",true);}
     public ServerLevel level(String dimension){return server.getLevel(ResourceKey.create(Registries.DIMENSION,ResourceLocation.parse(dimension)));}
@@ -316,7 +317,7 @@ public final class ManagerRuntime {
             if(!ledger.defeated(zoneId,run.uuid(),mob.getUUID(),zone.waves(),zone.pauseSeconds(),zone.respawnSeconds(),System.currentTimeMillis()))return;
             if(death.source().getEntity() instanceof ServerPlayer player && !spec.loot().isEmpty())loot.grant(player,"mob."+mob.getUUID(),spec.loot(),0,mob.blockPosition());
             if(ledger.get(zoneId).phase()==Phase.COMPLETE && !zone.completionLoot().isEmpty())for(UUID uuid:run.players()){
-                var player=server.getPlayerList().getPlayer(uuid);if(player!=null && zone.contains(dimension(player),player.getX(),player.getY(),player.getZ()))loot.grant(player,"zone."+run.uuid(),zone.completionLoot(),0,mob.blockPosition());
+                var player=server.getPlayerList().getPlayer(uuid);if(player!=null && zone.contains(dimension(player),player.getX(),player.getY(),player.getZ()))try{loot.grant(player,"zone."+run.uuid(),zone.completionLoot(),0,mob.blockPosition());}catch(Exception error){ZianManager.LOGGER.error("Zone completion reward failed zone={} run={} player={}; the claim stays journaled for review",zoneId,run.uuid(),uuid,error);OpAlerts.zoneReward();}
             }
         }catch(Exception error){ZianManager.LOGGER.error("Encounter death/reward needs review",error);}
     }

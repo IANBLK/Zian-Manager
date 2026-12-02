@@ -51,7 +51,7 @@ public final class VaultCooldownRuntime {
         if(loaded==null)throw new IllegalArgumentException("Empty vault settings");
         settings=loaded;AtomicJson.write(config,settings);failed=false;
     }catch(Exception error){fail(error);}}
-    private void fail(Exception error){if(!failed)ZianManager.LOGGER.error("Vault cooldown policy failed closed; native openings blocked until reviewed",error);failed=true;}
+    private void fail(Exception error){if(!failed)ZianManager.LOGGER.error("Vault cooldown policy failed closed; native openings blocked until reviewed",error);failed=true;OpAlerts.vault();}
     private static VaultCooldownLedger.Vault id(ServerLevel level,BlockPos pos){return new VaultCooldownLedger.Vault(level.dimension().location().toString(),pos.getX(),pos.getY(),pos.getZ());}
     private boolean enabled(){return failed || settings==null || settings.enabled();}
     private static com.mojang.brigadier.builder.RequiredArgumentBuilder<net.minecraft.commands.CommandSourceStack,Integer> minutes(String name,int min){

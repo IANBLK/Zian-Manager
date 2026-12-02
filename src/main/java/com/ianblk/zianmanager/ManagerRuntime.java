@@ -333,11 +333,14 @@ public final class ManagerRuntime {
     }
     private void tick(ServerTickEvent.Post event){
         if(event.getServer()!=server || store==null)return;for(var death:List.copyOf(deaths.values()))died(death);deaths.clear();loot.tick();if(++ticks%20!=0)return;long now=System.currentTimeMillis();sessions.values().removeIf(s->s.until<now);
-        try{
-            worldTime.tick();keyUseGate.expire(server.getTickCount());holograms.update(server,store,ledger,now);
+        step("world-time",()->{worldTime.tick();keyUseGate.expire(server.getTickCount());holograms.update(server,store,ledger,now);});
+        step("previews",()->{
             previews.entrySet().removeIf(e->{if(e.getValue().tickCount>400 || e.getValue().isRemoved()){e.getValue().discard();return true;}return false;});
+        });step("chests",()->{
             for(var chest:store.data().chests().values()){var level=level(chest.dimension());var pos=new BlockPos(chest.x(),chest.y(),chest.z());if(level!=null && level.getChunkSource().hasChunk(pos.getX()>>4,pos.getZ()>>4) && !level.getBlockState(pos).is(ManagerBlocks.chestState(chest.block()).getBlock()))level.setBlockAndUpdate(pos,ManagerBlocks.chestState(chest.block()).setValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.HORIZONTAL_FACING,net.minecraft.core.Direction.byName(chest.facing())));}
+        });step("npcs",()->{
             if(ticks%100==0)store.data().npcs().values().forEach(this::placeNpc);
+        });step("zones",()->{
             for(var zone:store.data().zones().values()){
                 if(!zone.enabled())continue;Set<UUID> players=new LinkedHashSet<>();for(var player:server.getPlayerList().getPlayers())if(!player.isSpectator() && !player.isCreative() && worldTime.allowed(player) && zone.contains(dimension(player),player.getX(),player.getY(),player.getZ()))players.add(player.getUUID());if(players.isEmpty())continue;
                 var run=ledger.get(zone.id());if(run==null || run.phase()==Phase.COMPLETE || run.phase()==Phase.CANCELLED)continue; // Legacy in-flight encounters may finish; new combat starts only in Zian Mobs.
@@ -350,7 +353,12 @@ public final class ManagerRuntime {
                     }else if(entity!=null){missing.remove(slot.uuid());if(!zone.contains(zone.dimension(),entity.getX(),entity.getY(),entity.getZ()))entity.teleportTo(point.x(),point.y(),point.z());var spec=store.data().mobs().get(slot.template());if(spec.boss() && entity instanceof LivingEntity living){var bar=bars.computeIfAbsent(slot.uuid(),uuid->new ServerBossEvent(Component.literal(spec.name()),BossEvent.BossBarColor.YELLOW,BossEvent.BossBarOverlay.PROGRESS));bar.setProgress(living.getHealth()/living.getMaxHealth());bar.removeAllPlayers();for(UUID uuid:players){var player=server.getPlayerList().getPlayer(uuid);if(player!=null)bar.addPlayer(player);}}}
                 }
             }
+        });step("bars",()->{
             bars.entrySet().removeIf(e->{boolean live=false;for(var level:server.getAllLevels())if(level.getEntity(e.getKey()) instanceof LivingEntity entity && entity.isAlive())live=true;if(!live)e.getValue().removeAllPlayers();return !live;});
-        }catch(Exception error){ZianManager.LOGGER.error("Dungeon update rejected; no automatic reward retry",error);}
+        });
     }
+    private interface Part{void run()throws Exception;}
+    private final Map<String,Long> logGate=new HashMap<>();
+    /** One failing subsystem must not stop the others, and a persistent failure is logged at most once a minute. */
+    private void step(String name,Part part){try{part.run();}catch(Exception error){long at=System.currentTimeMillis();if(at>=logGate.getOrDefault(name,0L)){logGate.put(name,at+60000);ZianManager.LOGGER.error("Tick step '{}' failed (logged at most once a minute); no automatic reward retry",name,error);}}}
 }

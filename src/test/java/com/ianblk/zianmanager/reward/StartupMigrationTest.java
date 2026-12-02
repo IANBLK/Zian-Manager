@@ -50,4 +50,23 @@ class StartupMigrationTest {
     assertFalse(KeyStorageMaintenance.ensureSharded(path));
     assertEquals("RESERVED", new KeyLedger(path).get(player, claim).phase());
   }
+
+  @Test void applyingAndReviewClaimsSurviveMigrationUntouched() throws Exception {
+    Path path = root.resolve("claims.json");
+    UUID owner = UUID.randomUUID();
+    var old = RewardJournal.open(path);
+    var reward = new RewardDefinition("avecoins:coppercoin", 1, List.of());
+    old.reserve(owner, "applying", reward);
+    old.reserve(owner, "review", reward);
+    old.phase(old.latest(owner, "applying").id(), 0, RewardClaim.Phase.APPLYING, "intent");
+    old.phase(old.latest(owner, "review").id(), 0, RewardClaim.Phase.APPLYING, "intent");
+    old.phase(old.latest(owner, "review").id(), 0, RewardClaim.Phase.REVIEW_REQUIRED, "unsure");
+    var expected = new HashSet<>(old.forPlayer(owner));
+    assertTrue(RewardStorageMaintenance.ensureSharded(path));
+    var migrated = RewardJournal.open(path);
+    assertEquals(expected, new HashSet<>(migrated.forPlayer(owner)));
+    assertEquals(RewardClaim.Phase.APPLYING, migrated.latest(owner, "applying").parts().get(0).phase());
+    assertEquals(RewardClaim.Phase.REVIEW_REQUIRED, migrated.latest(owner, "review").parts().get(0).phase());
+    assertEquals(2, migrated.forPlayer(owner).stream().filter(c -> !c.complete()).count());
+  }
 }

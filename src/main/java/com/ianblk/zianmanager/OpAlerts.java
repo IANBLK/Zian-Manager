@@ -21,6 +21,7 @@ public final class OpAlerts {
     public static void vault() { raise("vault", Component.translatableWithFallback("zianmanager.alert.vault", "La política de bóvedas está bloqueada: las aperturas están detenidas. Revisa el log del servidor.")); }
     public static void time() { raise("time", Component.translatableWithFallback("zianmanager.alert.time", "El tiempo de dungeon no se puede guardar o leer: la entrada está bloqueada. Revisa el log del servidor.")); }
     public static void start() { raise("start", Component.translatableWithFallback("zianmanager.alert.start", "Zian Manager no pudo arrancar y está desactivado. Revisa el log del servidor.")); }
+    public static void npcJournal() { raise("npc_journal", Component.translatableWithFallback("zianmanager.alert.npc_journal", "El diario de comandos de NPC está lleno: los NPC con comandos no responderán hasta revisarlo. Revisa el log del servidor.")); }
     public static void zoneReward() { raise("zone_reward", Component.translatableWithFallback("zianmanager.alert.zone_reward", "Falló un premio de fin de zona; revisa el log del servidor.")); }
 
     public static synchronized void raise(String id, Component text) {

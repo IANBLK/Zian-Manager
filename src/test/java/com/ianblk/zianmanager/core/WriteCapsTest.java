@@ -21,14 +21,24 @@ class WriteCapsTest {
     assertTrue(refs.reference(UUID.randomUUID(), owner, "IAN").endsWith(String.format("-%04d", HumanReferences.LIMIT + 52)));
   }
 
-  @Test void npcJournalDropsTheOldestFinishedEntriesInsteadOfFailing() {
+  @Test void npcJournalOnlyForgetsDoneEntriesOlderThanTheLongestCooldown() {
+    long now = 100L * 86400000L;
     var map = new HashMap<String, NpcCommands.Entry>();
-    for (int i = 0; i < 100; i++) map.put("done" + i, new NpcCommands.Entry("DONE", i));
+    map.put("old", new NpcCommands.Entry("DONE", 0));
+    map.put("recent", new NpcCommands.Entry("DONE", now - 86400000L));
+    map.put("failed", new NpcCommands.Entry("FAILED", 0));
     map.put("started", new NpcCommands.Entry("STARTED", 0));
-    NpcCommands.trim(map, 101);
-    assertTrue(map.size() <= 90);
-    assertTrue(map.containsKey("started"));
-    assertFalse(map.containsKey("done0"));
-    assertTrue(map.containsKey("done99"));
+    NpcCommands.trim(map, 10, now);
+    assertEquals(4, map.size());
+    NpcCommands.trim(map, 4, now);
+    assertEquals(Set.of("recent", "failed", "started"), map.keySet());
+  }
+
+  @Test void npcJournalFailsClosedWhenFullOfUnexpiredEntries() throws Exception {
+    var commands = new NpcCommands(dir.resolve("npc.json"));
+    UUID npc = UUID.randomUUID();
+    commands.limit = 3;
+    for (int i = 0; i < 3; i++) commands.begin(npc, new UUID(0, i), 0, 1000);
+    assertThrows(IllegalStateException.class, () -> commands.begin(npc, UUID.randomUUID(), 0, 2000));
   }
 }

@@ -659,6 +659,7 @@
   "zianmanager.alert.time": "Dungeon time cannot be saved or read: entry is blocked. Check the server log.",
   "zianmanager.alert.start": "Zian Manager failed to start and is disabled. Check the server log.",
   "zianmanager.alert.zone_reward": "A zone completion reward failed; check the server log.",
+  "zianmanager.alert.npc_journal": "The NPC command journal is full: NPCs with commands will not respond until it is reviewed. Check the server log.",
   "zianmanager.msg.dungeon_does_not_exist": "Dungeon does not exist",
   "zianmanager.msg.entity_not_installed_x": "Entity not installed: %s",
   "zianmanager.msg.mob_does_not_exist_x": "Mob does not exist: %s",

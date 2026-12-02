@@ -659,6 +659,7 @@
   "zianmanager.alert.time": "El tiempo de dungeon no se puede guardar o leer: la entrada está bloqueada. Revisa el log del servidor.",
   "zianmanager.alert.start": "Zian Manager no pudo arrancar y está desactivado. Revisa el log del servidor.",
   "zianmanager.alert.zone_reward": "Falló un premio de fin de zona; revisa el log del servidor.",
+  "zianmanager.alert.npc_journal": "El diario de comandos de NPC está lleno: los NPC con comandos no responderán hasta revisarlo. Revisa el log del servidor.",
   "zianmanager.msg.dungeon_does_not_exist": "Dungeon inexistente",
   "zianmanager.msg.entity_not_installed_x": "Entidad no instalada: %s",
   "zianmanager.msg.mob_does_not_exist_x": "Mob inexistente: %s",

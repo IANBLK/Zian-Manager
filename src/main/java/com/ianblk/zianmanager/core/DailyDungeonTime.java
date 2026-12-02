@@ -22,6 +22,8 @@ public final class DailyDungeonTime {
   public LocalDate day(Instant instant){return instant.atZone(ZoneId.of(timezone)).toLocalDate();}
   public long limit(Instant instant,boolean vip){var weekday=day(instant).getDayOfWeek();boolean weekend=weekday==DayOfWeek.SATURDAY || weekday==DayOfWeek.SUNDAY;return 60L*(vip?(weekend?vipWeekend:vipWeekday):(weekend?defaultWeekend:defaultWeekday));}
  }
+ /** The exit command runs as console, so changing it to anything but bed/worldspawn needs OP 4. */
+ public static boolean exitCommandNeedsOp4(String previous,String next){return !Objects.equals(previous,next) && !next.equals("bed") && !next.equals("worldspawn");}
  public record Usage(String day,long seconds,long bonusSeconds){public Usage(String day,long seconds){this(day,seconds,0);}public Usage{if(bonusSeconds<0 || bonusSeconds>86400)throw new IllegalArgumentException("Bono máximo diario: 24 horas");LocalDate.parse(day);if(seconds<0 || seconds>MAX_DAILY_BALANCE)throw new IllegalArgumentException("Uso diario inválido");}}
  public record GlobalBonus(String day,long seconds){public GlobalBonus{LocalDate.parse(day);if(seconds<0 || seconds>86400)throw new IllegalArgumentException("Bono global máximo: 24 horas");}}
  private record Data(int schema,Map<UUID,Usage> users,GlobalBonus global,String announcedDay){Data{announcedDay=announcedDay==null?"":announcedDay;if(!announcedDay.isEmpty())LocalDate.parse(announcedDay);global=global==null?new GlobalBonus("1970-01-01",0):global;if(schema!=1 || users.size()>100000)throw new IllegalArgumentException("Registro de tiempo inválido");users=Map.copyOf(users);}}

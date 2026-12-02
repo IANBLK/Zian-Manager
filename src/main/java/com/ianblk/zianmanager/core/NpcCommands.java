@@ -16,5 +16,8 @@ public final class NpcCommands {
     public void complete(UUID npc,UUID player,boolean success,long now)throws IOException{complete(npc,player,"main",success,now);}
     public void complete(UUID npc,UUID player,String button,boolean success,long now)throws IOException{put(npc,player,button,new Entry(success?"DONE":"FAILED",now));}
     public void reset(UUID npc)throws IOException{var map=new HashMap<>(data.entries());map.keySet().removeIf(k->k.startsWith(npc+":"));var next=new Data(1,map);AtomicJson.write(path,next);data=next;}
-    private void put(UUID npc,UUID player,String button,Entry entry)throws IOException{var map=new HashMap<>(data.entries());map.put(key(npc,player,button),entry);var next=new Data(1,map);AtomicJson.write(path,next);data=next;}
+    static final int SOFT_LIMIT=50000;
+    /** At the limit, forget the oldest finished entries (never-started ones last) so the NPC keeps working. */
+    static void trim(Map<String,Entry> map,int limit){if(map.size()<limit)return;int target=limit*9/10;var order=new ArrayList<>(map.entrySet());order.sort(Comparator.comparing((Map.Entry<String,Entry> e)->e.getValue().state().equals("STARTED")).thenComparingLong(e->e.getValue().at()));for(var e:order){if(map.size()<=target)break;map.remove(e.getKey());}}
+    private void put(UUID npc,UUID player,String button,Entry entry)throws IOException{var map=new HashMap<>(data.entries());map.put(key(npc,player,button),entry);trim(map,SOFT_LIMIT);var next=new Data(1,map);AtomicJson.write(path,next);data=next;}
 }

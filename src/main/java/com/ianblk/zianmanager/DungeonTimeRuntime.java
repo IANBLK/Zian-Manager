@@ -18,7 +18,7 @@ public final class DungeonTimeRuntime {
  void limitedDestination(java.util.function.Predicate<net.minecraft.server.level.ServerLevel> predicate){limitedDestination=predicate;}
  public Settings settings(){return settings;}
  public void configure(Settings value)throws java.io.IOException{AtomicJson.write(settingsFile,value);settings=value;}
- private static boolean permission(ServerPlayer player,String node){try{return LuckPermsLookup.lookup(player,node)==LuckPermsLookup.Decision.TRUE;}catch(Exception | LinkageError error){return false;}}
+ private static boolean permission(ServerPlayer player,String node){return com.ianblk.zianmanager.permission.ManagerPermissions.explicitlyGranted(player,node);}
  public static String worldName(ServerPlayer player){try{var bukkit=Class.forName("org.bukkit.Bukkit");var bp=bukkit.getMethod("getPlayer",UUID.class).invoke(null,player.getUUID());if(bp==null)return "";var world=Class.forName("org.bukkit.entity.Entity").getMethod("getWorld").invoke(bp);return (String)Class.forName("org.bukkit.World").getMethod("getName").invoke(world);}catch(Exception | LinkageError ignored){return "";}}
  public boolean inside(ServerPlayer player){return settings.enabled() && (settings.worlds().contains(player.serverLevel().dimension().location().toString()) || settings.worlds().contains(worldName(player)));}
  public boolean unlimited(ServerPlayer player){return server.getPlayerList().isOp(player.getGameProfile()) || player.createCommandSourceStack().hasPermission(2) || permission(player,settings.bypassPermission());}

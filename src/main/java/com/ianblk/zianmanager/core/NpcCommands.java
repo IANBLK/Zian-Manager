@@ -16,5 +16,9 @@ public final class NpcCommands {
     public void complete(UUID npc,UUID player,boolean success,long now)throws IOException{complete(npc,player,"main",success,now);}
     public void complete(UUID npc,UUID player,String button,boolean success,long now)throws IOException{put(npc,player,button,new Entry(success?"DONE":"FAILED",now));}
     public void reset(UUID npc)throws IOException{var map=new HashMap<>(data.entries());map.keySet().removeIf(k->k.startsWith(npc+":"));var next=new Data(1,map);AtomicJson.write(path,next);data=next;}
-    private void put(UUID npc,UUID player,String button,Entry entry)throws IOException{var map=new HashMap<>(data.entries());map.put(key(npc,player,button),entry);var next=new Data(1,map);AtomicJson.write(path,next);data=next;}
+    static final int SOFT_LIMIT=50000;int limit=SOFT_LIMIT;public Runnable onFull=()->{};
+    static final long MAX_COOLDOWN_MILLIS=30L*86400000L;
+    /** At the limit only DONE entries older than the longest possible cooldown (30 days) are forgotten; FAILED and STARTED are evidence and stay. */
+    static void trim(Map<String,Entry> map,int limit,long now){if(map.size()<limit)return;map.values().removeIf(e->e.state().equals("DONE") && now-e.at()>MAX_COOLDOWN_MILLIS);}
+    private void put(UUID npc,UUID player,String button,Entry entry)throws IOException{var map=new HashMap<>(data.entries());String k=key(npc,player,button);boolean grows=!map.containsKey(k);map.put(k,entry);trim(map,limit,entry.at());if(grows && map.size()>limit){onFull.run();throw new IllegalStateException("Diario de comandos NPC lleno; revisa el archivo antes de continuar");}var next=new Data(1,map);AtomicJson.write(path,next);data=next;}
 }

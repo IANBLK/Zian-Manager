@@ -1,6 +1,7 @@
 package com.ianblk.zianmanager;
 
-import com.ianblk.zianmanager.core.AtomicJson;
+import com.ianblk.zianmanager.core.VersionedSettings;
+import com.ianblk.zianmanager.storage.StorageFiles;
 import com.ianblk.zianmanager.core.VaultCooldownLedger;
 import com.ianblk.zianmanager.permission.ManagerPermissions;
 import java.nio.file.Path;
@@ -47,11 +48,11 @@ public final class VaultCooldownRuntime {
         new VaultCooldownSmoke();
     }
     private void reload(){try{
-        var loaded=AtomicJson.read(config,Settings.class,Settings.defaults());
-        if(loaded==null)throw new IllegalArgumentException("Empty vault settings");
-        settings=loaded;AtomicJson.write(config,settings);failed=false;
+        var loaded=VersionedSettings.read(config,Settings.class,Settings.defaults());
+        settings=loaded;failed=false;
+        if(!StorageFiles.exists(config))VersionedSettings.write(config,settings);
     }catch(Exception error){fail(error);}}
-    private void fail(Exception error){if(!failed)ZianManager.LOGGER.error("Vault cooldown policy failed closed; native openings blocked until reviewed",error);failed=true;}
+    private void fail(Exception error){if(!failed)ZianManager.LOGGER.error("Vault cooldown policy failed closed; native openings blocked until reviewed",error);failed=true;OpAlerts.vault();}
     private static VaultCooldownLedger.Vault id(ServerLevel level,BlockPos pos){return new VaultCooldownLedger.Vault(level.dimension().location().toString(),pos.getX(),pos.getY(),pos.getZ());}
     private boolean enabled(){return failed || settings==null || settings.enabled();}
     private static com.mojang.brigadier.builder.RequiredArgumentBuilder<net.minecraft.commands.CommandSourceStack,Integer> minutes(String name,int min){
@@ -96,7 +97,7 @@ public final class VaultCooldownRuntime {
     }
     private int configure(net.minecraft.commands.CommandSourceStack source,Settings next){
         try{if(config==null || ledger==null || !ledger.healthy())throw new IllegalStateException("Revisa el almacenamiento antes de cambiar la configuración.");
-            AtomicJson.write(config,next);settings=next;failed=false;
+            VersionedSettings.write(config,next);settings=next;failed=false;
             source.sendSuccess(()->Component.translatableWithFallback("zianmanager.vault.configured","Bóvedas %s: %s min normales, %s min ominosas. Para cambiar tu espera actual, mira la bóveda y usa /zianmanager vaults cooldown 1.",(next.enabled()?Component.translatableWithFallback("zianmanager.vault.state.enabled_f","activadas"):Component.translatableWithFallback("zianmanager.vault.state.vanilla_mode","en modo vanilla")),next.normalMinutes(),next.ominousMinutes()),true);return 1;
         }catch(Exception error){fail(error);source.sendFailure(Component.translatableWithFallback("zianmanager.vault.save_failed","No se pudo guardar la configuración de bóvedas."));return 0;}
     }

@@ -10,7 +10,8 @@ public final class ManagerPermissions {
         if (source.getPlayer() == null) return source.hasPermission(2);
         return evaluate(administrative ? source.hasPermission(2) : true, () -> {
             try {
-                return LuckPermsLookup.lookup(source.getPlayer(), "zianmanager." + action);
+                var decision = LuckPermsLookup.lookup(source.getPlayer(), "zianmanager." + action);
+                return administrative && decision == LuckPermsLookup.Decision.TRUE ? withoutWildcard(decision, LuckPermsLookup.explicitNode(source.getPlayer(), "zianmanager." + action)) : decision;
             } catch (ReflectiveOperationException exception) {
                 throw new IllegalStateException(exception);
             }
@@ -23,6 +24,21 @@ public final class ManagerPermissions {
         if (source.getPlayer() == null) return true;
         try {
             return npcCommandsDecision(true, LuckPermsLookup.lookup(source.getPlayer(), "zianmanager.admin.npc-commands"));
+        } catch (ReflectiveOperationException | RuntimeException | LinkageError exception) {
+            return false;
+        }
+    }
+
+    /** A TRUE that comes only from a wildcard (`*`, `zianmanager.*`) does not count for administrative or privileged nodes; an explicit FALSE is untouched. */
+    static LuckPermsLookup.Decision withoutWildcard(LuckPermsLookup.Decision decision, boolean exactNodeGranted) {
+        return decision == LuckPermsLookup.Decision.TRUE && !exactNodeGranted ? LuckPermsLookup.Decision.UNDEFINED : decision;
+    }
+
+    /** Explicit grant only: wildcards never give privileges such as the dungeon time bypass. */
+    public static boolean explicitlyGranted(net.minecraft.server.level.ServerPlayer player, String node) {
+        try {
+            var decision = LuckPermsLookup.lookup(player, node);
+            return decision == LuckPermsLookup.Decision.TRUE && LuckPermsLookup.explicitNode(player, node);
         } catch (ReflectiveOperationException | RuntimeException | LinkageError exception) {
             return false;
         }

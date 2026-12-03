@@ -9,6 +9,21 @@ import java.util.*;
 
 /** Offline migration retaining every PAID/RESERVED/APPLYING/REVIEW entry. */
 public final class KeyStorageMaintenance {
+  /** Startup entry point, idempotent; see RewardStorageMaintenance#ensureSharded. Returns true when it migrated. */
+  public static boolean ensureSharded(Path path) throws IOException {
+    path = path.toAbsolutePath().normalize();
+    StorageFiles.deleteIfExists(path.resolveSibling(path.getFileName() + ".maintenance"));
+    if (StorageFiles.exists(path)) {
+      var json = AtomicJson.read(path, JsonObject.class, null);
+      if (json != null
+          && json.has("schema")
+          && json.get("schema").isJsonPrimitive()
+          && json.get("schema").getAsString().equals("2")) return false;
+    }
+    migrateOffline(path);
+    return true;
+  }
+
   public static Path migrateOffline(Path path) throws IOException {
     path = path.toAbsolutePath().normalize();
     if (StorageFiles.isSymbolicLink(path)) throw new IOException("Symlink key ledger refused");

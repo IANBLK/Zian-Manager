@@ -95,7 +95,7 @@ public class RewardJournal {
 
   public synchronized RewardClaim latest(UUID player, String trainer) {
     var active=latest.get(key(player,trainer));
-    try{String source=key(player,trainer);if(!retiredLatest.containsKey(source))retiredLatest.put(source,archived(StorageFiles.retiredReward(path,player,trainer,null)));var stored=retiredLatest.get(source);return stored!=null&&(active==null||stored.cycle()>active.cycle())?stored:active;}catch(IOException error){healthy=false;throw new java.io.UncheckedIOException(error);}
+    try{String source=key(player,trainer);if(!retiredLatest.containsKey(source))retiredLatest.put(source,archived(StorageFiles.retiredReward(path,player,trainer,null)));var stored=retiredLatest.get(source);return stored!=null&&(active==null||stored.cycle()>active.cycle())?stored:active;}catch(IOException error){healthy=false;com.ianblk.zianmanager.OpAlerts.rewards();throw new java.io.UncheckedIOException(error);}
   }
 
   public synchronized long remaining(
@@ -183,7 +183,7 @@ public class RewardJournal {
 
   public synchronized RewardClaim get(UUID id) {
     var active=claims.get(id);if(active!=null)return active;
-    try{return archived(StorageFiles.retiredReward(path,null,null,id));}catch(IOException error){healthy=false;throw new java.io.UncheckedIOException(error);}
+    try{return archived(StorageFiles.retiredReward(path,null,null,id));}catch(IOException error){healthy=false;com.ianblk.zianmanager.OpAlerts.rewards();throw new java.io.UncheckedIOException(error);}
   }
 
   public synchronized List<RewardClaim> forPlayer(UUID player) {
@@ -257,7 +257,28 @@ public class RewardJournal {
           "Registro bloqueado por error de escritura; reinicia después de revisar");
   }
 
-  private void persist(Map<UUID, RewardClaim> candidate) throws IOException {
+  static final long COMPACT_AFTER_MILLIS = 90L * 86400000L;
+
+  /**
+   * Online pruning without SQLite: old fully delivered claims lose their item payload but keep id, cycle, cooldown
+   * and battle (the minimal duplicate evidence). The latest cycle, anything not DELIVERED and admin-resolved parts stay intact.
+   */
+  static Map<UUID, RewardClaim> compact(Map<UUID, RewardClaim> claims, long now) {
+    Map<String, Long> latestCycle = new HashMap<>();
+    for (var claim : claims.values()) latestCycle.merge(key(claim.player(), claim.trainer()), claim.cycle(), Math::max);
+    Map<UUID, RewardClaim> out = new LinkedHashMap<>();
+    for (var entry : claims.entrySet()) {
+      var c = entry.getValue();
+      boolean old = !c.retired() && !c.parts().isEmpty() && c.created() < now - COMPACT_AFTER_MILLIS
+          && c.cycle() < latestCycle.get(key(c.player(), c.trainer()))
+          && c.parts().stream().allMatch(p -> p.phase() == RewardClaim.Phase.DELIVERED && !p.detail().startsWith("confirmed_"));
+      out.put(entry.getKey(), old ? new RewardClaim(c.id(), c.player(), c.trainer(), c.created(), List.of(), c.cycle(), c.cooldownMinutes(), c.battle(), true) : c);
+    }
+    return out;
+  }
+
+  private void persist(Map<UUID, RewardClaim> raw) throws IOException {
+    var candidate = compact(raw, System.currentTimeMillis());
     if (candidate.size() > 20000)
       throw new IOException("Registro lleno; no se borran premios antiguos automáticamente");
     try {
@@ -270,6 +291,7 @@ public class RewardJournal {
       reindex();
     } catch (IOException error) {
       healthy = false;
+      com.ianblk.zianmanager.OpAlerts.rewards();
       throw error;
     }
   }

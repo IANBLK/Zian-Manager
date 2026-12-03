@@ -51,8 +51,9 @@ public final class ManagerRuntime {
         NeoForge.EVENT_BUS.addListener((ServerStartedEvent e)->start(e.getServer()));
         NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST,(net.neoforged.neoforge.event.entity.EntityTravelToDimensionEvent e)->{if(worldTime!=null && e.getEntity() instanceof ServerPlayer player && worldTime.denyTravel(player,e.getDimension()))e.setCanceled(true);});
         NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.entity.player.PlayerEvent.PlayerChangedDimensionEvent e)->{if(worldTime!=null && e.getEntity() instanceof ServerPlayer player)worldTime.changedDimension(player);});
+        NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.entity.player.PlayerEvent.PlayerLoggedInEvent e)->{if(e.getEntity() instanceof ServerPlayer player)OpAlerts.joined(player);});
         NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.entity.player.PlayerEvent.PlayerLoggedOutEvent e)->{if(worldTime!=null)worldTime.logout(e.getEntity().getUUID());});
-        NeoForge.EVENT_BUS.addListener((ServerStoppedEvent e)->{bars.values().forEach(ServerBossEvent::removeAllPlayers);bars.clear();previews.values().forEach(Entity::discard);previews.clear();deaths.clear();sessions.clear();missing.clear();spawnRetry.clear();keyUseGate.clear();holograms.clear();server=null;store=null;ledger=null;loot=null;npcCommands=null;dungeonTime=null;worldTime=null;});
+        NeoForge.EVENT_BUS.addListener((ServerStoppedEvent e)->{if(worldTime!=null)worldTime.flush();OpAlerts.unbind();bars.values().forEach(ServerBossEvent::removeAllPlayers);bars.clear();previews.values().forEach(Entity::discard);previews.clear();deaths.clear();sessions.clear();missing.clear();spawnRetry.clear();keyUseGate.clear();holograms.clear();server=null;store=null;ledger=null;loot=null;npcCommands=null;dungeonTime=null;worldTime=null;});
         NeoForge.EVENT_BUS.addListener(this::tick);
         NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST,this::drops);
         NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST,(net.neoforged.neoforge.event.entity.living.LivingDeathEvent e)->{
@@ -80,10 +81,10 @@ public final class ManagerRuntime {
             }
         });
     }
-    private void start(MinecraftServer value){server=value;ticks=0;try{
-        var base=server.getWorldPath(LevelResource.ROOT).resolve("data/zianmanager");store=new ManagerStore(base.resolve("definitions.json"));ledger=new EncounterLedger(base.resolve("encounters.json"));for(var c:List.copyOf(store.data().chests().values()))if(c.block().equals("zianmanager:dungeon_chest"))store.put(new ChestSpec(c.uuid(),c.dimension(),c.x(),c.y(),c.z(),c.loot(),c.minutes(),"zianmanager:loot_common_crate",c.facing()));loot=new LootService(server,store);npcCommands=new NpcCommands(base.resolve("npc_commands.json"));new NpcTrading(base.resolve("npc_trades.json"));entrances=new com.ianblk.zianmanager.core.DungeonEntrances(base.resolve("dungeon_entrances.json"));dungeonTime=new DungeonTimeRuntime(server,base,"dungeon",DailyDungeonTime.Settings.defaults(),true);worldTime=new WorldTimeRuntime(server,base,()->dungeonTime);
+    private void start(MinecraftServer value){server=value;OpAlerts.bind(value);ticks=0;try{
+        var base=server.getWorldPath(LevelResource.ROOT).resolve("data/zianmanager");store=new ManagerStore(base.resolve("definitions.json"));ledger=new EncounterLedger(base.resolve("encounters.json"));for(var c:List.copyOf(store.data().chests().values()))if(c.block().equals("zianmanager:dungeon_chest"))store.put(new ChestSpec(c.uuid(),c.dimension(),c.x(),c.y(),c.z(),c.loot(),c.minutes(),"zianmanager:loot_common_crate",c.facing()));loot=new LootService(server,store);npcCommands=new NpcCommands(base.resolve("npc_commands.json"));npcCommands.onFull=OpAlerts::npcJournal;new NpcTrading(base.resolve("npc_trades.json"));entrances=new com.ianblk.zianmanager.core.DungeonEntrances(base.resolve("dungeon_entrances.json"));dungeonTime=new DungeonTimeRuntime(server,base,"dungeon",DailyDungeonTime.Settings.defaults(),true);worldTime=new WorldTimeRuntime(server,base,()->dungeonTime);
         ZianManager.LOGGER.info("Zian Manager ready: {} archived mob definitions, {} legacy zones, {} preserved reward tables; chests, NPCs, vaults and world time",store.data().mobs().size(),store.data().zones().size(),store.data().loot().size());
-    }catch(Exception error){store=null;ledger=null;loot=null;npcCommands=null;ZianManager.LOGGER.error("Zian Manager unavailable; source files preserved",error);}}
+    }catch(Exception error){store=null;ledger=null;loot=null;npcCommands=null;ZianManager.LOGGER.error("Zian Manager unavailable; source files preserved",error);OpAlerts.start();}}
     private void ready(){if(server==null || store==null || ledger==null || loot==null)throw new IllegalStateException("Zian Manager no está listo; revisa sus archivos");}
     private boolean admin(ServerPlayer player){return ManagerPermissions.allows(player.createCommandSourceStack(),"admin",true);}
     public ServerLevel level(String dimension){return server.getLevel(ResourceKey.create(Registries.DIMENSION,ResourceLocation.parse(dimension)));}
@@ -227,7 +228,7 @@ public final class ManagerRuntime {
  notice="Punto guardado desde tu posición";
  }else if(operation.equals("remove_point")){entrances.removePoint(chosen,str(f,"pointId",""));notice="Punto eliminado";}else entrances.save(chosen,name);
  id=chosen;
- }else if(session.type.equals("time")){if(operation.equals("add_world")){String world=DungeonTimeRuntime.worldName(player);if(world.isEmpty())world=dimension(player);var worlds=new LinkedHashSet<>(Arrays.stream(str(f,"worlds","").split(",")).map(String::trim).filter(v->!v.isEmpty()).toList());worlds.add(world);f.addProperty("worlds",String.join(",",worlds));}worldTime.configure(id,new DailyDungeonTime.Settings(Boolean.parseBoolean(str(f,"enabled","false")),Arrays.stream(str(f,"worlds","").split(",")).map(String::trim).filter(v->!v.isEmpty()).toList(),str(f,"timezone","America/Guayaquil"),num(f,"defaultWeekday",30),num(f,"defaultWeekend",90),num(f,"vipWeekday",120),num(f,"vipWeekend",180),str(f,"vipPermission","zianmanager.dungeon.vip"),str(f,"bypassPermission","zianmanager.dungeon.bypass"),str(f,"exitCommand","bed"),Arrays.asList(AtomicJson.GSON.fromJson(str(f,"tiers","[]"),DailyDungeonTime.Tier[].class)),str(f,"resetMessage","¡El tiempo diario de las dungeons se ha regenerado!"),str(f,"exhaustedMessage","Se te acabó el tiempo por el día de hoy. Tu tiempo se renovará a las 00:00 UTC -5."),num(f,"hudX",2),num(f,"hudY",12),Boolean.parseBoolean(str(f,"hudEnabled","true")),str(f,"warningMessage","[Dungeon] Te quedan {time} de tiempo para hoy."),str(f,"hudTitle","TIEMPO DE DUNGEON"),AtomicJson.GSON.fromJson(str(f,"worldTitles","{}"),new com.google.gson.reflect.TypeToken<Map<String,String>>(){}.getType())));notice="Límites diarios guardados";
+ }else if(session.type.equals("time")){if(operation.equals("add_world")){String world=DungeonTimeRuntime.worldName(player);if(world.isEmpty())world=dimension(player);var worlds=new LinkedHashSet<>(Arrays.stream(str(f,"worlds","").split(",")).map(String::trim).filter(v->!v.isEmpty()).toList());worlds.add(world);f.addProperty("worlds",String.join(",",worlds));}if(DailyDungeonTime.exitCommandNeedsOp4(worldTime.profile(id).settings().exitCommand(),str(f,"exitCommand","bed")) && !ManagerPermissions.allowsNpcCommands(player.createCommandSourceStack()))throw new IllegalArgumentException("Cambiar el comando de salida requiere OP nivel 4 y el permiso zianmanager.admin.npc-commands");worldTime.configure(id,new DailyDungeonTime.Settings(Boolean.parseBoolean(str(f,"enabled","false")),Arrays.stream(str(f,"worlds","").split(",")).map(String::trim).filter(v->!v.isEmpty()).toList(),str(f,"timezone","America/Guayaquil"),num(f,"defaultWeekday",30),num(f,"defaultWeekend",90),num(f,"vipWeekday",120),num(f,"vipWeekend",180),str(f,"vipPermission","zianmanager.dungeon.vip"),str(f,"bypassPermission","zianmanager.dungeon.bypass"),str(f,"exitCommand","bed"),Arrays.asList(AtomicJson.GSON.fromJson(str(f,"tiers","[]"),DailyDungeonTime.Tier[].class)),str(f,"resetMessage","¡El tiempo diario de las dungeons se ha regenerado!"),str(f,"exhaustedMessage","Se te acabó el tiempo por el día de hoy. Tu tiempo se renovará a las 00:00 UTC -5."),num(f,"hudX",2),num(f,"hudY",12),Boolean.parseBoolean(str(f,"hudEnabled","true")),str(f,"warningMessage","[Dungeon] Te quedan {time} de tiempo para hoy."),str(f,"hudTitle","TIEMPO DE DUNGEON"),AtomicJson.GSON.fromJson(str(f,"worldTitles","{}"),new com.google.gson.reflect.TypeToken<Map<String,String>>(){}.getType())));notice="Límites diarios guardados";
             }else if(session.type.equals("mob")){
                 if(activeUses(id))throw new IllegalArgumentException("Finaliza o cancela el encuentro que usa este mob");
                 String chosen=str(f,"id",id);if(!id.isEmpty() && !id.equals(chosen) || id.isEmpty() && store.data().mobs().containsKey(chosen))throw new IllegalArgumentException("ID existente o cambiado");
@@ -316,7 +317,7 @@ public final class ManagerRuntime {
             if(!ledger.defeated(zoneId,run.uuid(),mob.getUUID(),zone.waves(),zone.pauseSeconds(),zone.respawnSeconds(),System.currentTimeMillis()))return;
             if(death.source().getEntity() instanceof ServerPlayer player && !spec.loot().isEmpty())loot.grant(player,"mob."+mob.getUUID(),spec.loot(),0,mob.blockPosition());
             if(ledger.get(zoneId).phase()==Phase.COMPLETE && !zone.completionLoot().isEmpty())for(UUID uuid:run.players()){
-                var player=server.getPlayerList().getPlayer(uuid);if(player!=null && zone.contains(dimension(player),player.getX(),player.getY(),player.getZ()))loot.grant(player,"zone."+run.uuid(),zone.completionLoot(),0,mob.blockPosition());
+                var player=server.getPlayerList().getPlayer(uuid);if(player!=null && zone.contains(dimension(player),player.getX(),player.getY(),player.getZ()))try{loot.grant(player,"zone."+run.uuid(),zone.completionLoot(),0,mob.blockPosition());}catch(Exception error){ZianManager.LOGGER.error("Zone completion reward failed zone={} run={} player={}; the claim stays journaled for review",zoneId,run.uuid(),uuid,error);OpAlerts.zoneReward();}
             }
         }catch(Exception error){ZianManager.LOGGER.error("Encounter death/reward needs review",error);}
     }
@@ -332,11 +333,14 @@ public final class ManagerRuntime {
     }
     private void tick(ServerTickEvent.Post event){
         if(event.getServer()!=server || store==null)return;for(var death:List.copyOf(deaths.values()))died(death);deaths.clear();loot.tick();if(++ticks%20!=0)return;long now=System.currentTimeMillis();sessions.values().removeIf(s->s.until<now);
-        try{
-            worldTime.tick();keyUseGate.expire(server.getTickCount());holograms.update(server,store,ledger,now);
+        step("world-time",()->{worldTime.tick();keyUseGate.expire(server.getTickCount());holograms.update(server,store,ledger,now);});
+        step("previews",()->{
             previews.entrySet().removeIf(e->{if(e.getValue().tickCount>400 || e.getValue().isRemoved()){e.getValue().discard();return true;}return false;});
+        });step("chests",()->{
             for(var chest:store.data().chests().values()){var level=level(chest.dimension());var pos=new BlockPos(chest.x(),chest.y(),chest.z());if(level!=null && level.getChunkSource().hasChunk(pos.getX()>>4,pos.getZ()>>4) && !level.getBlockState(pos).is(ManagerBlocks.chestState(chest.block()).getBlock()))level.setBlockAndUpdate(pos,ManagerBlocks.chestState(chest.block()).setValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.HORIZONTAL_FACING,net.minecraft.core.Direction.byName(chest.facing())));}
+        });step("npcs",()->{
             if(ticks%100==0)store.data().npcs().values().forEach(this::placeNpc);
+        });step("zones",()->{
             for(var zone:store.data().zones().values()){
                 if(!zone.enabled())continue;Set<UUID> players=new LinkedHashSet<>();for(var player:server.getPlayerList().getPlayers())if(!player.isSpectator() && !player.isCreative() && worldTime.allowed(player) && zone.contains(dimension(player),player.getX(),player.getY(),player.getZ()))players.add(player.getUUID());if(players.isEmpty())continue;
                 var run=ledger.get(zone.id());if(run==null || run.phase()==Phase.COMPLETE || run.phase()==Phase.CANCELLED)continue; // Legacy in-flight encounters may finish; new combat starts only in Zian Mobs.
@@ -349,7 +353,12 @@ public final class ManagerRuntime {
                     }else if(entity!=null){missing.remove(slot.uuid());if(!zone.contains(zone.dimension(),entity.getX(),entity.getY(),entity.getZ()))entity.teleportTo(point.x(),point.y(),point.z());var spec=store.data().mobs().get(slot.template());if(spec.boss() && entity instanceof LivingEntity living){var bar=bars.computeIfAbsent(slot.uuid(),uuid->new ServerBossEvent(Component.literal(spec.name()),BossEvent.BossBarColor.YELLOW,BossEvent.BossBarOverlay.PROGRESS));bar.setProgress(living.getHealth()/living.getMaxHealth());bar.removeAllPlayers();for(UUID uuid:players){var player=server.getPlayerList().getPlayer(uuid);if(player!=null)bar.addPlayer(player);}}}
                 }
             }
+        });step("bars",()->{
             bars.entrySet().removeIf(e->{boolean live=false;for(var level:server.getAllLevels())if(level.getEntity(e.getKey()) instanceof LivingEntity entity && entity.isAlive())live=true;if(!live)e.getValue().removeAllPlayers();return !live;});
-        }catch(Exception error){ZianManager.LOGGER.error("Dungeon update rejected; no automatic reward retry",error);}
+        });
     }
+    private interface Part{void run()throws Exception;}
+    private final Map<String,Long> logGate=new HashMap<>();
+    /** One failing subsystem must not stop the others, and a persistent failure is logged at most once a minute. */
+    private void step(String name,Part part){try{part.run();}catch(Exception error){long at=System.currentTimeMillis();if(at>=logGate.getOrDefault(name,0L)){logGate.put(name,at+60000);ZianManager.LOGGER.error("Tick step '{}' failed (logged at most once a minute); no automatic reward retry",name,error);}}}
 }

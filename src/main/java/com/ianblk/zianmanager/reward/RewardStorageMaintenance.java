@@ -25,6 +25,25 @@ public final class RewardStorageMaintenance {
     return migrateOffline(path, p -> {});
   }
 
+  /**
+   * Startup entry point, idempotent. A leftover marker means a crash before the manifest was committed
+   * (the original ledger is untouched until then) or just after it, so it is safe to clear and redo.
+   * Backups and staging directories are always kept. Returns true when it migrated.
+   */
+  public static boolean ensureSharded(Path path) throws IOException {
+    path = path.toAbsolutePath().normalize();
+    StorageFiles.deleteIfExists(path.resolveSibling(path.getFileName() + ".maintenance"));
+    if (StorageFiles.exists(path)) {
+      var json = RewardFiles.read(path, 16777216);
+      if (json.isJsonObject()
+          && json.getAsJsonObject().has("schemaVersion")
+          && json.getAsJsonObject().get("schemaVersion").isJsonPrimitive()
+          && json.getAsJsonObject().get("schemaVersion").getAsString().equals("3")) return false;
+    }
+    migrateOffline(path);
+    return true;
+  }
+
   static Result migrateOffline(Path path, Fault fault) throws IOException {
     path = path.toAbsolutePath().normalize();
     if (StorageFiles.isSymbolicLink(path)) throw new IOException("Symlink ledger refused");

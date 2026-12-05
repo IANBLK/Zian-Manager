@@ -1,0 +1,10 @@
+# Instantanea heuristica de ids de registro (regenerar con: registry snapshot)
+altar_amaxe
+altar_ampick
+altar_tide
+dialogue_npc
+dungeon_chest
+equipment
+flame_bolt
+npc_trade
+tide_projectile

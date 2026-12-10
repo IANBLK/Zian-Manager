@@ -4,7 +4,7 @@ Decision de Ian (decisiones.md): apodos 3-16 caracteres (letras, numeros, guion 
 
 - [x] 1. Modelo y reglas: NickRules, NickStore (indice en memoria, version 1), nick-filter.json (version 1)
 - [x] 2. Guardado seguro: escritura atomica, copias rotadas (10) en config/zianmanager/config-backups/, deshacer, registro JSONL, falla cerrado
-- [ ] 3. Mostrar el apodo: NameFormat, TabListNameFormat, refresco al cambiar, puente Bukkit por reflexion
-- [ ] 4. Comandos admin: /zianmanager apodo poner|quitar|ver|deshacer (permiso zianmanager.admin.nick), [ZIAN-AUDIT]
+- [x] 3. Mostrar el apodo: NameFormat, TabListNameFormat, refresco al cambiar, puente Bukkit por reflexion
+- [x] 4. Comandos admin: /zianmanager apodo poner|quitar|ver|deshacer (permiso zianmanager.admin.nick), [ZIAN-AUDIT]
 - [ ] 5. GUI de admin: seccion Apodos (lista paginada con buscador, poner, quitar, deshacer, filtro)
 - [ ] 6. Pruebas unitarias

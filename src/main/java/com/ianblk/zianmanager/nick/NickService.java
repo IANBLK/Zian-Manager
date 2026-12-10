@@ -16,7 +16,7 @@ public final class NickService{
  public NickProblem validate(UUID target,String nick){return NickRules.check(nick,target,realNames,store::owner,filter.words());}
  private Set<UUID> change(Actor actor,String name,String content,String summary,Set<UUID> affected,ThrowingRun run)throws NickException{
   java.nio.file.Path copy;
-  try{copy=history.backup(name,content);}catch(IOException error){throw new NickException(NickProblem.of("zianmanager.nick.err.backup","No se pudo hacer la copia previa de %s; no se cambió nada. Revisa el disco y los permisos.",name),error);}
+  try{copy=history.backup(name,content);}catch(IOException error){throw new NickException(NickProblem.of("zianmanager.nick.err.backup","No se pudo usar la copia previa de %s; no se cambió nada. Revisa el disco y los permisos.",name),error);}
   try{run.run();}catch(NickException error){history.drop(copy);throw error;}
   history.log(actor.uuid(),actor.name(),summary);return affected;
  }
@@ -41,7 +41,7 @@ public final class NickService{
  /** Restaura la copia más reciente (de apodos o del filtro) y la consume. */
  public Set<UUID> undo(Actor actor)throws NickException{
   Optional<NickHistory.Backup> latest;
-  try{latest=history.latest();}catch(IOException error){throw new NickException(NickProblem.of("zianmanager.nick.err.backup","No se pudo leer la copia previa de %s; no se cambió nada. Revisa el disco y los permisos.","copias"),error);}
+  try{latest=history.latest();}catch(IOException error){throw new NickException(NickProblem.of("zianmanager.nick.err.backup","No se pudo usar la copia previa de %s; no se cambió nada. Revisa el disco y los permisos.","copias"),error);}
   if(latest.isEmpty())throw new NickException(NickProblem.of("zianmanager.nick.err.nothing_to_undo","No hay ningún cambio que deshacer."));
   var b=latest.get();Set<UUID> changed=Set.of();
   if(b.name().equals(NickStore.NAME))changed=store.restore(b.content());else if(b.name().equals(NickFilter.NAME))filter.restore(b.content());

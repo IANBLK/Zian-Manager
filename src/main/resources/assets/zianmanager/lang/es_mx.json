@@ -756,6 +756,7 @@
   "zianmanager.nick.err.word_limit": "La lista ya tiene %s palabras, que es el máximo; quita alguna antes.",
   "zianmanager.nick.err.word_missing": "Esa palabra no está en la lista.",
   "zianmanager.nick.err.write": "No se pudo guardar %s; no se cambió nada. Revisa el disco y los permisos.",
+  "zianmanager.nick.warn.real_collision": "Aviso: %s acaba de entrar y su nombre real coincide con el apodo de otro jugador (%s).",
   "zianmanager.ui.nick.title": "Apodos",
   "zianmanager.ui.nick.help": "Los apodos se ven en tab, chat y sobre la cabeza.",
   "zianmanager.ui.nick.search_hint": "Buscar por apodo o nombre",

@@ -10,11 +10,13 @@ import java.util.concurrent.ConcurrentHashMap;
 final class NickAdmin{
  static final int PAGE=6;
  private static final Map<UUID,NickRuntime.Outcome> pending=new ConcurrentHashMap<>();
+ static void clearPending(){pending.clear();}
+ static void clearPending(UUID id){pending.remove(id);}
  private NickAdmin(){}
  private static void require(ServerPlayer player){if(!ManagerPermissions.allows(player.createCommandSourceStack(),"admin",true)||!NickCommands.allowed(player.createCommandSourceStack()))throw new IllegalArgumentException("Necesitas zianmanager.admin.nick");}
  private static String realName(net.minecraft.server.MinecraftServer server,UUID id){
   var online=server.getPlayerList().getPlayer(id);if(online!=null)return online.getGameProfile().getName();
-  var cache=server.getProfileCache();if(cache!=null){var p=cache.get(id);if(p.isPresent())return p.get().getName();}
+  var known=NickRuntime.knownName(id);if(known!=null)return known;
   return id.toString().substring(0,8);
  }
  /** Rellena la vista; id de «nicks» = "página|búsqueda" (la búsqueda y el paginado se hacen en el servidor: pueden ser más de 2000 apodos). */

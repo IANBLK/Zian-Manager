@@ -17,7 +17,7 @@ import java.util.concurrent.ConcurrentHashMap;
 public final class NickRuntime{
  public static final String PERMISSION="admin.nick";
  private static final long CONFIRM_MS=30_000;
- private static volatile NickService service;private static volatile MinecraftServer server;
+ private static volatile NickService service;private static volatile NickNames names;private static volatile MinecraftServer server;
  private static final Map<UUID,Long> armed=new ConcurrentHashMap<>();
  private static boolean bukkitWarned;
  /** kind: 'o' hecho, 'e' rechazado, 'w' pide confirmar. */
@@ -27,34 +27,49 @@ public final class NickRuntime{
  public static void register(){
   NickLog.warn=m->ZianManager.LOGGER.warn(m);NickLog.error=m->ZianManager.LOGGER.error(m);
   NeoForge.EVENT_BUS.addListener((ServerStartedEvent e)->start(e.getServer()));
-  NeoForge.EVENT_BUS.addListener((ServerStoppedEvent e)->{service=null;server=null;armed.clear();});
+  NeoForge.EVENT_BUS.addListener((ServerStoppedEvent e)->{service=null;names=null;server=null;armed.clear();NickAdmin.clearPending();});
   NeoForge.EVENT_BUS.addListener((PlayerEvent.NameFormat e)->{var nick=nick(e.getEntity().getUUID());if(nick!=null)e.setDisplayname(net.minecraft.world.scores.PlayerTeam.formatNameForTeam(e.getEntity().getTeam(),Component.literal(nick)));});
-  NeoForge.EVENT_BUS.addListener((PlayerEvent.TabListNameFormat e)->{var nick=nick(e.getEntity().getUUID());if(nick!=null)e.setDisplayName(Component.literal(nick));});
-  NeoForge.EVENT_BUS.addListener((PlayerEvent.PlayerLoggedInEvent e)->{if(e.getEntity() instanceof ServerPlayer p&&nick(p.getUUID())!=null)apply(Set.of(p.getUUID()));});
+  NeoForge.EVENT_BUS.addListener((PlayerEvent.TabListNameFormat e)->{var nick=nick(e.getEntity().getUUID());if(nick!=null)e.setDisplayName(net.minecraft.world.scores.PlayerTeam.formatNameForTeam(e.getEntity().getTeam(),Component.literal(nick)));});
+  NeoForge.EVENT_BUS.addListener((PlayerEvent.PlayerLoggedInEvent e)->{if(e.getEntity() instanceof ServerPlayer p)loggedIn(p);});
+  NeoForge.EVENT_BUS.addListener((PlayerEvent.PlayerLoggedOutEvent e)->NickAdmin.clearPending(e.getEntity().getUUID()));
+ }
+ private static void loggedIn(ServerPlayer p){
+  var known=names;var s=service;if(known==null||s==null)return;
+  var real=p.getGameProfile().getName();known.seen(p.getUUID(),real);
+  var owner=s.store().owner(real.toLowerCase(Locale.ROOT));
+  if(owner!=null&&!owner.equals(p.getUUID())){
+   ZianManager.LOGGER.warn("[ZIAN-AUDIT] module=apodos op=real-name-collision real={} uuid={} nickOwner={}",real,p.getUUID(),owner);
+   for(var admin:p.getServer().getPlayerList().getPlayers())if(NickCommands.allowed(admin.createCommandSourceStack()))admin.sendSystemMessage(Component.translatableWithFallback("zianmanager.nick.warn.real_collision","Aviso: %s acaba de entrar y su nombre real coincide con el apodo de otro jugador (%s).",real,owner.toString()).withStyle(ChatFormatting.YELLOW));
+  }
+  var nick=s.store().nick(p.getUUID());
+  if(nick!=null){ZianManager.LOGGER.info("nick real={} uuid={} -> apodo={}",real,p.getUUID(),nick);apply(Set.of(p.getUUID()));}
  }
  private static void start(MinecraftServer value){
   try{
    var config=FMLPaths.CONFIGDIR.get().resolve("zianmanager");
-   service=new NickService(value.getWorldPath(LevelResource.ROOT).resolve("data/zianmanager/nicks.json"),config.resolve("nick-filter.json"),config.resolve("config-backups"),config.resolve("config-changes.jsonl"),name->{var online=value.getPlayerList().getPlayerByName(name);if(online!=null)return online.getUUID();var cached=value.getProfileCache()==null?Optional.<com.mojang.authlib.GameProfile>empty():value.getProfileCache().get(name);return cached.map(com.mojang.authlib.GameProfile::getId).orElse(null);},System::currentTimeMillis);
-   server=value;ZianManager.LOGGER.info("Zian Manager nicknames ready: {} nicknames",service.store().size());
+   names=new NickNames(value.getWorldPath(LevelResource.ROOT).resolve("data/zianmanager/known-names.json"),FMLPaths.GAMEDIR.get().resolve("usercache.json"));
+   service=new NickService(value.getWorldPath(LevelResource.ROOT).resolve("data/zianmanager/nicks.json"),config.resolve("nick-filter.json"),config.resolve("config-backups"),config.resolve("config-changes.jsonl"),name->{var online=value.getPlayerList().getPlayerByName(name);return online!=null?online.getUUID():names.uuid(name);},System::currentTimeMillis);
+   server=value;ZianManager.LOGGER.info("Zian Manager nicknames ready: {} nicknames, {} known names; Bukkit nickname bridge: {}",service.store().size(),names.size(),bukkitPresent()?"active":"not available");
   }catch(RuntimeException error){service=null;ZianManager.LOGGER.error("Zian Manager nicknames unavailable; files preserved",error);}
  }
  public static NickService service(){return service;}
  /** Lectura O(1) del mapa en memoria; null si no hay apodo. */
  public static String nick(UUID player){var s=service;return s==null?null:s.store().nick(player);}
- /** Jugador conectado o conocido por la caché de perfiles del servidor. */
+ /** Jugador conectado o visto antes (índice propio; nunca consulta a Mojang). */
  public static Target resolve(String name){
   var s=server;if(s==null||name==null||name.isBlank())return null;
   var online=s.getPlayerList().getPlayerByName(name);if(online!=null)return new Target(online.getUUID(),online.getGameProfile().getName());
-  var cache=s.getProfileCache();if(cache==null)return null;
-  return cache.get(name).map(p->new Target(p.getId(),p.getName())).orElse(null);
+  var known=names;if(known==null)return null;
+  var id=known.uuid(name);return id==null?null:new Target(id,known.name(id));
  }
+ public static String knownName(UUID id){var n=names;return n==null?null:n.name(id);}
  public static List<String> onlineNames(){var s=server;return s==null?List.of():s.getPlayerList().getPlayers().stream().map(p->p.getGameProfile().getName()).sorted(String.CASE_INSENSITIVE_ORDER).limit(200).toList();}
  /** Refresca tab, chat y cabeza de los jugadores conectados afectados, y el puente opcional de Bukkit. */
  public static void apply(Collection<UUID> players){
   var s=server;if(s==null)return;
   for(var id:players){var p=s.getPlayerList().getPlayer(id);if(p==null)continue;p.refreshDisplayName();p.refreshTabListName();bukkit(p,nick(id));}
  }
+ private static boolean bukkitPresent(){try{Class.forName("org.bukkit.Bukkit");return true;}catch(ClassNotFoundException|LinkageError absent){return false;}}
  /** Solo en Youer (si existe org.bukkit.Bukkit): ajusta el nombre en Bukkit; un fallo da un único aviso y nunca rompe. */
  private static void bukkit(ServerPlayer player,String nick){
   Class<?> bukkit;try{bukkit=Class.forName("org.bukkit.Bukkit");}catch(ClassNotFoundException|LinkageError absent){return;}

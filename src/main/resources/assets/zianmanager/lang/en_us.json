@@ -756,6 +756,7 @@
   "zianmanager.nick.err.word_limit": "The list already has %s words, which is the maximum; remove some first.",
   "zianmanager.nick.err.word_missing": "That word is not in the list.",
   "zianmanager.nick.err.write": "Could not save %s; nothing was changed. Check the disk and permissions.",
+  "zianmanager.nick.warn.real_collision": "Warning: %s just joined and their real name matches another player's nickname (%s).",
   "zianmanager.ui.nick.title": "Nicknames",
   "zianmanager.ui.nick.help": "Nicknames show in the tab list, chat and above the head.",
   "zianmanager.ui.nick.search_hint": "Search by nickname or name",

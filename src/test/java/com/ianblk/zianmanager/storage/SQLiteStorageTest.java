@@ -15,7 +15,7 @@ class SQLiteStorageTest {
   private void moveOriginals()throws Exception{
     Path source=root().toAbsolutePath().normalize(),target=world.resolve("originals").toAbsolutePath().normalize();
     assertTrue(source.startsWith(world.toAbsolutePath().normalize()));assertTrue(target.startsWith(world.toAbsolutePath().normalize()));
-    for(int attempt=0;;attempt++)try{Files.move(source,target);return;}catch(AccessDeniedException busy){if(attempt>=8)throw busy;Thread.sleep(25L*(attempt+1));}
+    for(int attempt=0;;attempt++)try{Files.move(source,target);return;}catch(AccessDeniedException busy){if(attempt>=40)throw busy;Thread.sleep(100L);}
   }
   private void migrate()throws Exception{StorageMaintenance.migrateOffline(world);moveOriginals();}
 

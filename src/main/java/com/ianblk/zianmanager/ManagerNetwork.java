@@ -55,7 +55,7 @@ public final class ManagerNetwork {
     public static void sendNicks(ServerPlayer player,Map<UUID,String> map){if(player.connection.hasChannel(Nicks.TYPE))PacketDistributor.sendToPlayer(player,new Nicks(map));}
     public static void sendTimer(ServerPlayer player,Timer data){PacketDistributor.sendToPlayer(player,data);}
     public static void register(IEventBus bus){bus.addListener((RegisterPayloadHandlersEvent event)->{
-        var channel=event.registrar("manager20");
+        var channel=event.registrar("manager21");
         channel.playToServer(Request.TYPE,Request.CODEC,(v,c)->c.enqueueWork(()->{if(c.player() instanceof ServerPlayer player){if(v.section.equals("my_rewards"))PersonalRewards.open(player);else ManagerRuntime.get().request(player,v.section,v.id);}}));
         channel.playToServer(Action.TYPE,Action.CODEC,(v,c)->c.enqueueWork(()->{if(c.player() instanceof ServerPlayer player){if(NpcTrading.handles(player,v.token))NpcTrading.get().action(player,v);else if(PersonalRewards.handles(player,v.token))PersonalRewards.claim(player,v.token,v.operation,v.json);else ManagerRuntime.get().action(player,v);}}));
         channel.playToClient(Timer.TYPE,Timer.CODEC,(v,c)->c.enqueueWork(()->com.ianblk.zianmanager.client.DungeonTimerHud.accept(v)));

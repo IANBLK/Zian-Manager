@@ -5,6 +5,7 @@ import java.util.*;
 public final class NickWire{
  public static final int MAX=20000;
  private NickWire(){}
- public static List<Map.Entry<UUID,String>> capped(Map<UUID,String> map){var out=new ArrayList<Map.Entry<UUID,String>>(Math.min(map.size(),MAX));for(var e:map.entrySet()){if(out.size()>=MAX)break;out.add(e);}return out;}
+ private static final java.util.concurrent.atomic.AtomicBoolean warned=new java.util.concurrent.atomic.AtomicBoolean();
+ public static List<Map.Entry<UUID,String>> capped(Map<UUID,String> map){if(map.size()>MAX&&warned.compareAndSet(false,true))NickLog.warn.accept("Hay "+map.size()+" apodos; solo se envían "+MAX+" a los clientes.");var out=new ArrayList<Map.Entry<UUID,String>>(Math.min(map.size(),MAX));for(var e:map.entrySet()){if(out.size()>=MAX)break;out.add(e);}return out;}
  public static long maxBytes(int entries){return 5L+entries*33L;}
 }

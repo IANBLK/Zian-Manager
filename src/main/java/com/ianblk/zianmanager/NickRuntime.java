@@ -35,15 +35,15 @@ public final class NickRuntime{
  }
  private static void loggedIn(ServerPlayer p){
   var known=names;var s=service;if(known==null||s==null)return;
-  ManagerNetwork.sendNicks(p,s.store().nicks());
   var real=p.getGameProfile().getName();known.seen(p.getUUID(),real);
   var owner=s.store().owner(real.toLowerCase(Locale.ROOT));
   if(owner!=null&&!owner.equals(p.getUUID())){
    ZianManager.LOGGER.warn("[ZIAN-AUDIT] module=apodos op=real-name-collision real={} uuid={} nickOwner={}",real,p.getUUID(),owner);
    for(var admin:p.getServer().getPlayerList().getPlayers())if(NickCommands.allowed(admin.createCommandSourceStack()))admin.sendSystemMessage(Component.translatableWithFallback("zianmanager.nick.warn.real_collision","Aviso: %s acaba de entrar y su nombre real coincide con el apodo de otro jugador (%s).",real,owner.toString()).withStyle(ChatFormatting.YELLOW));
   }
+  ManagerNetwork.sendNicks(p,s.store().nicks());
   var nick=s.store().nick(p.getUUID());
-  if(nick!=null){ZianManager.LOGGER.info("nick real={} uuid={} -> apodo={}",real,p.getUUID(),nick);apply(Set.of(p.getUUID()));}
+  if(nick!=null){ZianManager.LOGGER.info("nick real={} uuid={} -> apodo={}",real,p.getUUID(),nick);refresh(p);}
  }
  private static void start(MinecraftServer value){
   try{
@@ -69,8 +69,9 @@ public final class NickRuntime{
  public static void apply(Collection<UUID> players){
   var s=server;if(s==null)return;
   var all=service==null?null:service.store().nicks();if(all!=null)for(var q:s.getPlayerList().getPlayers())ManagerNetwork.sendNicks(q,all);
-  for(var id:players){var p=s.getPlayerList().getPlayer(id);if(p==null)continue;p.refreshDisplayName();p.refreshTabListName();bukkit(p,nick(id));}
+  for(var id:players){var p=s.getPlayerList().getPlayer(id);if(p!=null)refresh(p);}
  }
+ private static void refresh(ServerPlayer p){p.refreshDisplayName();p.refreshTabListName();bukkit(p,nick(p.getUUID()));}
  private static boolean bukkitPresent(){try{Class.forName("org.bukkit.Bukkit");return true;}catch(ClassNotFoundException|LinkageError absent){return false;}}
  /** Solo en Youer (si existe org.bukkit.Bukkit): ajusta el nombre en Bukkit; un fallo da un único aviso y nunca rompe. */
  private static void bukkit(ServerPlayer player,String nick){

@@ -42,6 +42,7 @@ public final class NickStore{
  public Entry entry(UUID player){return byUuid.get(player);}
  public UUID owner(String lowerNick){return byNick.get(lowerNick);}
  public int size(){return byUuid.size();}
+ public Map<UUID,String> nicks(){var out=new HashMap<UUID,String>();byUuid.forEach((u,e)->out.put(u,e.nick()));return out;}
  public Map<UUID,Entry> all(){return new TreeMap<>(byUuid);}
  public synchronized String toJson(){return toJson(byUuid);}
  static String toJson(Map<UUID,Entry> entries){

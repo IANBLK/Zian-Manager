@@ -28,13 +28,14 @@ public final class NickRuntime{
   NickLog.warn=m->ZianManager.LOGGER.warn(m);NickLog.error=m->ZianManager.LOGGER.error(m);
   NeoForge.EVENT_BUS.addListener((ServerStartedEvent e)->start(e.getServer()));
   NeoForge.EVENT_BUS.addListener((ServerStoppedEvent e)->{service=null;names=null;server=null;armed.clear();NickAdmin.clearPending();});
-  NeoForge.EVENT_BUS.addListener((PlayerEvent.NameFormat e)->{var nick=nick(e.getEntity().getUUID());if(nick!=null)e.setDisplayname(net.minecraft.world.scores.PlayerTeam.formatNameForTeam(e.getEntity().getTeam(),Component.literal(nick)));});
+  NeoForge.EVENT_BUS.addListener((PlayerEvent.NameFormat e)->{var nick=e.getEntity().level().isClientSide()?com.ianblk.zianmanager.client.NickClient.nick(e.getEntity().getUUID()):nick(e.getEntity().getUUID());if(nick!=null)e.setDisplayname(net.minecraft.world.scores.PlayerTeam.formatNameForTeam(e.getEntity().getTeam(),Component.literal(nick)));});
   NeoForge.EVENT_BUS.addListener((PlayerEvent.TabListNameFormat e)->{var nick=nick(e.getEntity().getUUID());if(nick!=null)e.setDisplayName(net.minecraft.world.scores.PlayerTeam.formatNameForTeam(e.getEntity().getTeam(),Component.literal(nick)));});
   NeoForge.EVENT_BUS.addListener((PlayerEvent.PlayerLoggedInEvent e)->{if(e.getEntity() instanceof ServerPlayer p)loggedIn(p);});
   NeoForge.EVENT_BUS.addListener((PlayerEvent.PlayerLoggedOutEvent e)->NickAdmin.clearPending(e.getEntity().getUUID()));
  }
  private static void loggedIn(ServerPlayer p){
   var known=names;var s=service;if(known==null||s==null)return;
+  ManagerNetwork.sendNicks(p,s.store().nicks());
   var real=p.getGameProfile().getName();known.seen(p.getUUID(),real);
   var owner=s.store().owner(real.toLowerCase(Locale.ROOT));
   if(owner!=null&&!owner.equals(p.getUUID())){
@@ -67,6 +68,7 @@ public final class NickRuntime{
  /** Refresca tab, chat y cabeza de los jugadores conectados afectados, y el puente opcional de Bukkit. */
  public static void apply(Collection<UUID> players){
   var s=server;if(s==null)return;
+  var all=service==null?null:service.store().nicks();if(all!=null)for(var q:s.getPlayerList().getPlayers())ManagerNetwork.sendNicks(q,all);
   for(var id:players){var p=s.getPlayerList().getPlayer(id);if(p==null)continue;p.refreshDisplayName();p.refreshTabListName();bukkit(p,nick(id));}
  }
  private static boolean bukkitPresent(){try{Class.forName("org.bukkit.Bukkit");return true;}catch(ClassNotFoundException|LinkageError absent){return false;}}

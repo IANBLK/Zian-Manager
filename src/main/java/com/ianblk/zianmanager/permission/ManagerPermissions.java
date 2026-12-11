@@ -29,6 +29,21 @@ public final class ManagerPermissions {
         }
     }
 
+    /** Lista blanca y recompensas de tipo comando de las misiones: mismo criterio que los comandos de NPC (OP 4 comprobado en el servidor; un TRUE de LuckPerms o un comodín no lo concede, un FALSE lo quita). */
+    public static boolean allowsQuestCommands(CommandSourceStack source) {
+        if (!source.hasPermission(4)) return false;
+        if (source.getPlayer() == null) return true;
+        try {
+            return questCommandsDecision(true, LuckPermsLookup.lookup(source.getPlayer(), "zianmanager.admin.quest-commands"));
+        } catch (ReflectiveOperationException | RuntimeException | LinkageError exception) {
+            return false;
+        }
+    }
+
+    static boolean questCommandsDecision(boolean op4, LuckPermsLookup.Decision decision) {
+        return npcCommandsDecision(op4, decision);
+    }
+
     /** A TRUE that comes only from a wildcard (`*`, `zianmanager.*`) does not count for administrative or privileged nodes; an explicit FALSE is untouched. */
     static LuckPermsLookup.Decision withoutWildcard(LuckPermsLookup.Decision decision, boolean exactNodeGranted) {
         return decision == LuckPermsLookup.Decision.TRUE && !exactNodeGranted ? LuckPermsLookup.Decision.UNDEFINED : decision;

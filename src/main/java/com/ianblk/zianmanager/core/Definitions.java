@@ -42,7 +42,7 @@ public final class Definitions {
         private static boolean runs(String c){return !c.isBlank() && !c.startsWith(DungeonEntrances.PREFIX);}
         public NpcSpec{extraActions=List.copyOf(extraActions==null?List.of():extraActions);if(extraActions.size()>7 || extraActions.stream().map(NpcButton::id).distinct().count()!=extraActions.size())throw new IllegalArgumentException("Máximo 7 botones adicionales con IDs distintos");Objects.requireNonNull(uuid);Objects.requireNonNull(point);resource(dimension);if(name==null || name.isBlank() || name.length()>80 || text==null || text.isBlank() || text.length()>1024)throw new IllegalArgumentException("Diálogo inválido");
             skin=skin==null || skin.isBlank()?"heraldo_real":skin;button=button==null || button.isBlank()?"Continuar":button;command=command==null?"":command.trim();
-            if(!NPC_SKINS.contains(skin) || button.length()>64 || command.length()>2048 || command.chars().anyMatch(Character::isISOControl) || cooldownSeconds<0 || cooldownSeconds>2592000)throw new IllegalArgumentException("Acción o skin inválida");
+            if(!(NPC_SKINS.contains(skin) || NpcSkins.isCustomId(skin)) || button.length()>64 || command.length()>2048 || command.chars().anyMatch(Character::isISOControl) || cooldownSeconds<0 || cooldownSeconds>2592000)throw new IllegalArgumentException("Acción o skin inválida");
             if(command.startsWith("/"))command=command.substring(1);
         }
     }

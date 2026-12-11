@@ -123,7 +123,7 @@ public final class ManagerRuntime {
         if(type.equals("root")){
             for(String section:List.of("chests","vault","npcs","entrances","times","nicks")){var e=new JsonObject();e.addProperty("id",section);e.addProperty("name",section);list.add(e);}
         }else if(type.equals("times")){for(String profile:worldTime.profiles().keySet()){var e=new JsonObject();e.addProperty("id",profile);e.addProperty("name",switch(profile){case "dungeon"->"Dungeon";case "nether"->"Nether";case "end"->"End";default->"Farmeo";});list.add(e);}
-        }else if(type.endsWith("s") || type.equals("lootlist")){
+        }else if((type.endsWith("s") && !type.equals("nicks")) || type.equals("lootlist")){ // "nicks" lo rellena NickAdmin.fill más abajo
             var ids=switch(type){case "entrances"->entrances.all().keySet();case "mobs"->store.data().mobs().keySet();case "zones"->store.data().zones().keySet();case "lootlist"->store.data().loot().keySet().stream().filter(this::chestTable).collect(java.util.stream.Collectors.toSet());default->Set.<String>of();};
             ids.stream().sorted().forEach(k->{var e=new JsonObject();e.addProperty("id",k);e.addProperty("name",type.equals("entrances")?entrances.get(k).name()+" · "+entrances.get(k).points().size()+" puntos":type.equals("zones")?store.data().zones().get(k).name()+" · "+k:k);list.add(e);});
             if(type.equals("chests"))store.data().chests().values().stream().filter(c->c.dimension().equals(dimension(player))).forEach(c->{var e=new JsonObject();e.addProperty("id",c.uuid().toString());e.addProperty("name",c.loot()+" · "+c.x()+","+c.y()+","+c.z());list.add(e);});

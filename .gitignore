@@ -25,3 +25,4 @@ run/
 *.iml
 __pycache__/
 *.pyc
+.zian/logs/

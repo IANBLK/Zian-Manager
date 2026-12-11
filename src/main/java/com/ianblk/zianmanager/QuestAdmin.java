@@ -23,7 +23,7 @@ final class QuestAdmin{
  private static NickRuntime.Outcome done(String key,String fallback,Object... args){return new NickRuntime.Outcome('o',NickProblem.of(key,fallback,args));}
  private static void audit(NickService.Actor actor,String op,String result,String detail){ZianManager.LOGGER.info("[ZIAN-AUDIT] module=misiones admin={}({}) op={} result={} detail={}",actor.name(),actor.uuid(),op,result,detail);}
  /** Confirmación doble: la primera orden solo avisa; la misma orden repetida en 30 segundos se ejecuta. */
- private static boolean confirmed(UUID actor,String op,String arg){
+ static boolean confirmed(UUID actor,String op,String arg){
   long now=System.currentTimeMillis();armed.values().removeIf(t->now-t>CONFIRM_MS);String key=actor+"|"+op+"|"+arg;var before=armed.get(key);
   if(before!=null&&now-before<=CONFIRM_MS){armed.remove(key);return true;}
   armed.put(key,now);return false;

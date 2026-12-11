@@ -34,7 +34,7 @@ public final class SkinService{
   store.requireWritable();SkinValidator.validate(data);name=name.trim();String id=idFor(name);
   if(store.get(id)!=null)throw error("zianmanager.skin.err.dup_id","Ya existe una skin con ese nombre (%s). Elige otro nombre.",id);
   long pending=store.all().values().stream().filter(s->s.state()==SkinStore.State.PENDING).count();
-  if(store.all().size()>=MAX_SKINS||pending>=MAX_PENDING)throw error("zianmanager.skin.err.too_many","Hay demasiadas skins (máximo %s, y %s pendientes). Aprueba o rechaza alguna antes de subir otra.",MAX_SKINS,MAX_PENDING);
+  if(store.all().size()>=MAX_SKINS||pending>=MAX_PENDING)throw error("zianmanager.skin.err.too_many","Hay demasiadas skins (máximo %s en total y %s pendientes). Aprueba o rechaza alguna antes de subir otra.",MAX_SKINS,MAX_PENDING);
   var entry=new SkinStore.Entry(id,name,slim,SkinStore.State.PENDING,new SkinStore.Who(actor.uuid(),actor.name()),null,SkinValidator.sha256(data),Instant.ofEpochMilli(clock.getAsLong()).toString());
   change(actor,"subir skin "+id+" ("+(slim?"slim":"normal")+", pendiente) sha256="+entry.sha256(),()->{store.writePng(id,data);try{store.put(entry);}catch(NickException error){store.deletePng(id);throw error;}});
   return entry;
@@ -53,7 +53,7 @@ public final class SkinService{
  /** Borra el PNG. Una skin que algún NPC usa no se puede rechazar. */
  public void reject(NickService.Actor actor,String id,ToIntFunction<String> usedBy)throws NickException{
   var e=existing(id);int used=usedBy.applyAsInt(id);
-  if(used>0)throw error("zianmanager.skin.err.in_use","La skin %s la usan %s NPC. Cámbiales la skin antes de rechazarla.",id,used);
+  if(used>0)throw error("zianmanager.skin.err.in_use","La skin %s está en uso en %s NPC. Cámbiales la skin antes de rechazarla.",id,used);
   change(actor,"rechazar skin "+id+" ("+e.state().name().toLowerCase(Locale.ROOT)+", PNG borrado)",()->{store.remove(id);store.deletePng(id);});
  }
  public void setSlim(NickService.Actor actor,String id,boolean slim)throws NickException{

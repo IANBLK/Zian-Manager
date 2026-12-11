@@ -11,8 +11,9 @@ import java.util.stream.Stream;
 public final class NickHistory{
  public static final int KEEP=10;
  public record Backup(Path path,String name,String content){}
- private final Path dir,log;private final LongSupplier clock;private long last=-1;
- public NickHistory(Path dir,Path log,LongSupplier clock){this.dir=dir;this.log=log;this.clock=clock;}
+ private final Path dir,log;private final LongSupplier clock;private final String module;private long last=-1;
+ public NickHistory(Path dir,Path log,LongSupplier clock){this(dir,log,clock,"apodos");}
+ public NickHistory(Path dir,Path log,LongSupplier clock,String module){this.dir=dir;this.log=log;this.clock=clock;this.module=module;}
  private static String stampOf(Path file){String n=file.getFileName().toString();int i=n.indexOf('_');return i<0?"":n.substring(0,i);}
  private List<Path> files()throws IOException{
   if(!Files.isDirectory(dir))return List.of();
@@ -28,15 +29,17 @@ public final class NickHistory{
   for(int i=0;i<mine.size()-KEEP;i++)Files.deleteIfExists(mine.get(i));
   return file;
  }
- public synchronized Optional<Backup> latest()throws IOException{
-  var all=files();if(all.isEmpty())return Optional.empty();
+ public synchronized Optional<Backup> latest()throws IOException{return latest(null);}
+ /** La copia más reciente de los archivos indicados (null = de cualquiera); así cada módulo solo deshace lo suyo. */
+ public synchronized Optional<Backup> latest(Collection<String> names)throws IOException{
+  var all=files().stream().filter(f->{if(names==null)return true;String n=f.getFileName().toString();return names.contains(n.substring(n.indexOf('_')+1,n.length()-4));}).toList();if(all.isEmpty())return Optional.empty();
   var f=all.get(all.size()-1);String n=f.getFileName().toString();
   return Optional.of(new Backup(f,n.substring(n.indexOf('_')+1,n.length()-4),Files.readString(f,StandardCharsets.UTF_8)));
  }
  public synchronized void drop(Path backup){try{Files.deleteIfExists(backup);}catch(IOException error){NickLog.warn.accept("No se pudo borrar la copia "+backup+": "+error);}}
  /** Una línea JSON por cambio. Un fallo al registrar no deshace el cambio, pero se avisa. */
  public synchronized void log(UUID actor,String actorName,String summary){
-  var o=new JsonObject();o.addProperty("at",java.time.Instant.ofEpochMilli(clock.getAsLong()).toString());o.addProperty("actorUuid",String.valueOf(actor));o.addProperty("actorName",actorName);o.addProperty("module","apodos");o.addProperty("summary",summary);
+  var o=new JsonObject();o.addProperty("at",java.time.Instant.ofEpochMilli(clock.getAsLong()).toString());o.addProperty("actorUuid",String.valueOf(actor));o.addProperty("actorName",actorName);o.addProperty("module",module);o.addProperty("summary",summary);
   try{Files.createDirectories(log.toAbsolutePath().getParent());Files.writeString(log,o+"\n",StandardCharsets.UTF_8,StandardOpenOption.CREATE,StandardOpenOption.APPEND);}
   catch(IOException error){NickLog.warn.accept("No se pudo escribir el registro de cambios de apodos: "+error);}
  }

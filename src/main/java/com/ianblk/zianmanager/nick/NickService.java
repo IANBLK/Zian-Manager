@@ -41,7 +41,7 @@ public final class NickService{
  /** Restaura la copia más reciente (de apodos o del filtro) y la consume. */
  public Set<UUID> undo(Actor actor)throws NickException{
   Optional<NickHistory.Backup> latest;
-  try{latest=history.latest();}catch(IOException error){throw new NickException(NickProblem.of("zianmanager.nick.err.backup","No se pudo usar la copia previa de %s; no se cambió nada. Revisa el disco y los permisos.","copias"),error);}
+  try{latest=history.latest(Set.of(NickStore.NAME,NickFilter.NAME));}catch(IOException error){throw new NickException(NickProblem.of("zianmanager.nick.err.backup","No se pudo usar la copia previa de %s; no se cambió nada. Revisa el disco y los permisos.","copias"),error);}
   if(latest.isEmpty())throw new NickException(NickProblem.of("zianmanager.nick.err.nothing_to_undo","No hay ningún cambio que deshacer."));
   var b=latest.get();Set<UUID> changed=Set.of();
   if(b.name().equals(NickStore.NAME))changed=store.restore(b.content());else if(b.name().equals(NickFilter.NAME))filter.restore(b.content());

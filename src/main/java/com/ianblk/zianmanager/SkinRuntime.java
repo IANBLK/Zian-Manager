@@ -61,8 +61,10 @@ public final class SkinRuntime{
  /** Tras aprobar, rechazar o cambiar el modelo, todos los clientes reciben el catálogo nuevo. */
  static void changed(){var srv=server;if(srv!=null)for(var p:srv.getPlayerList().getPlayers())sendCatalog(p);}
  /** El cliente pide la textura por id+hash: solo se envía si coincide con el índice y está aprobada (o quien pide es OP de skins). */
+ private static final com.ianblk.zianmanager.skin.RequestLimiter LIMIT=new com.ianblk.zianmanager.skin.RequestLimiter();
  static void request(ServerPlayer p,String id,String sha){
   var s=service;if(s==null||id.length()>48||sha.length()!=64)return;
+  if(!LIMIT.allow(p.getUUID(),System.currentTimeMillis()))return;
   var e=s.store().get(id);if(e==null||!e.sha256().equals(sha)||e.state()!=SkinStore.State.APPROVED&&!isAdmin(p))return;
   s.store().bytes(id).ifPresent(data->ManagerNetwork.sendSkinData(p,id,sha,data));
  }

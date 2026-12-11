@@ -32,7 +32,7 @@ Existing waits keep their deadline when durations change. OP does not bypass coo
 
 In **Entradas de dungeon**, capture safe arrival points and link the group to an NPC. Multiple dungeons can share a world; travel respects world-time limits. **Tiempos por mundo** configures profiles/ranks/reset/HUD; players use `/tiempos`. Administrators can use `/zianmanager bonustime player <player> <minutes>` and `/zianmanager removetime <player> <minutes>` for today's time. Exhaustion applies the configured dungeon exit.
 
-To migrate combat, back up and retain Manager data. Open Mobs tools and **Importar combate antiguo de Manager…**, review and confirm. Conflicting IDs get distinct references; imported zones start **disabled**. Check every center/range/point/mob/reward before activating. Chests, NPCs, vaults and pending Manager receipts stay in Manager. Existing active encounters retain their finishing/delivery path; new combat editing belongs to Mobs. Protocol: **manager20**.
+To migrate combat, back up and retain Manager data. Open Mobs tools and **Importar combate antiguo de Manager…**, review and confirm. Conflicting IDs get distinct references; imported zones start **disabled**. Check every center/range/point/mob/reward before activating. Chests, NPCs, vaults and pending Manager receipts stay in Manager. Existing active encounters retain their finishing/delivery path; new combat editing belongs to Mobs. Protocol: **manager21**.
 
 ## Installation, updating and recovery
 

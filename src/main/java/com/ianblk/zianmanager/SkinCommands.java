@@ -23,7 +23,7 @@ final class SkinCommands{
   var s=SkinRuntime.service();
   if(s==null){source.sendFailure(NickRuntime.text(NickProblem.of("zianmanager.skin.err.not_ready","Las skins no están disponibles; revisa el registro del servidor."),ChatFormatting.RED));return 0;}
   source.sendSuccess(()->Component.translatableWithFallback("zianmanager.skin.cmd.list_head","Skins propias: %s",s.store().all().size()).withStyle(ChatFormatting.GOLD),false);
-  s.store().all().values().stream().sorted(java.util.Comparator.comparing(SkinStore.Entry::id)).limit(60).forEach(e->source.sendSuccess(()->Component.literal(" "+e.id()+" · "+e.name()+" · "+(e.state()==SkinStore.State.APPROVED?"✔":"…")+" · "+(e.slim()?"slim":"normal")),false));
+  s.store().all().values().stream().sorted(java.util.Comparator.comparing(SkinStore.Entry::id)).limit(60).forEach(e->source.sendSuccess(()->Component.literal(" "+e.id()+" · "+e.name()+" · "+(e.state()==SkinStore.State.APPROVED?"✔":"…")+" · ").append(Component.translatable(e.slim()?"zianmanager.skin.cmd.model_slim":"zianmanager.skin.cmd.model_normal")),false));
   return 1;
  }
  /** El texto tras el id: la URL y, al final y opcional, slim o normal. */

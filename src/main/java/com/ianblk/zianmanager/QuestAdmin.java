@@ -18,7 +18,7 @@ final class QuestAdmin{
  static void clearPending(UUID id){pending.remove(id);}
  private QuestAdmin(){}
  static boolean allowed(net.minecraft.commands.CommandSourceStack source){return ManagerPermissions.allows(source,QuestRuntime.PERMISSION,true);}
- private static void require(ServerPlayer player){if(!ManagerPermissions.allows(player.createCommandSourceStack(),"admin",true)||!allowed(player.createCommandSourceStack()))throw new IllegalArgumentException("Necesitas zianmanager.admin.quests");}
+ private static void require(ServerPlayer player){if(!ManagerPermissions.allows(player.createCommandSourceStack(),"admin",true)||!allowed(player.createCommandSourceStack()))throw new TranslatableException("zianmanager.error.need_permission","Necesitas %s","zianmanager.admin.quests");}
  private static NickRuntime.Outcome fail(NickProblem p){return new NickRuntime.Outcome('e',p);}
  private static NickRuntime.Outcome done(String key,String fallback,Object... args){return new NickRuntime.Outcome('o',NickProblem.of(key,fallback,args));}
  private static void audit(NickService.Actor actor,String op,String result,String detail){ZianManager.LOGGER.info("[ZIAN-AUDIT] module=misiones admin={}({}) op={} result={} detail={}",actor.name(),actor.uuid(),op,result,detail);}
@@ -95,7 +95,7 @@ final class QuestAdmin{
  /** Acciones de las pantallas; tras cada una se vuelve a enviar una vista con el resultado. */
  static void action(ServerPlayer player,String type,String id,String operation,JsonObject f){
   require(player);var actor=NickRuntime.actor(player.createCommandSourceStack());boolean op4=ManagerPermissions.allowsQuestCommands(player.createCommandSourceStack());
-  String text=f.has("command")?f.get("command").getAsString():"";if(text.length()>CommandList.MAX_LENGTH+1)throw new IllegalArgumentException("Texto demasiado largo");
+  String text=f.has("command")?f.get("command").getAsString():"";if(text.length()>CommandList.MAX_LENGTH+1)throw new TranslatableException("zianmanager.error.text_too_long","Texto demasiado largo");
   NickRuntime.Outcome outcome;String draft=null;String next=type,nextId=id;
   switch(operation){
    case "save"->{

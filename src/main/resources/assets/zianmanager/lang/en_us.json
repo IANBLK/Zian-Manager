@@ -1014,5 +1014,10 @@
   "zianmanager.skin.err.url_bad": "The link is not valid. Paste the full address, for example https://example.com/skin.png",
   "zianmanager.skin.err.url_https": "Only https links are accepted. Use an address that starts with https://",
   "zianmanager.skin.err.url_private": "The link points to an internal or private address, which is not allowed. Use a public website.",
-  "zianmanager.skin.err.url_unresolved": "The server %s could not be found. Check the link address."
+  "zianmanager.skin.err.url_unresolved": "The server %s could not be found. Check the link address.",
+  "zianmanager.error.need_permission": "You need %s",
+  "zianmanager.error.text_too_long": "Text too long",
+  "zianmanager.ui.skin.slim": "Slim",
+  "zianmanager.skin.cmd.model_slim": "slim",
+  "zianmanager.skin.cmd.model_normal": "normal"
 }

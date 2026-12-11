@@ -43,7 +43,7 @@ class LangFilesTest {
 
     private static boolean uiKey(String key) { return key.startsWith("zianmanager.ui.") || key.startsWith("zianmanager.msg."); }
     /** Textos que se escriben igual en inglés (nombres propios, siglas o palabras iguales). */
-    private static final Set<String> SAME_IN_ENGLISH = Set.of("DEFAULT", "VIP", "General", "Dungeon", "Mobs", "No", "Zian Manager", "Normal", "Skins");
+    private static final Set<String> SAME_IN_ENGLISH = Set.of("DEFAULT", "VIP", "General", "Dungeon", "Mobs", "No", "Zian Manager", "Normal", "Skins", "Slim");
 
     @Test void adminUiKeysAreTranslatedAndMexicanEqualsSpanish() throws Exception {
         var es = load("es_es.json");

@@ -1014,5 +1014,10 @@
   "zianmanager.skin.err.url_bad": "El enlace no es válido. Pega la dirección completa, por ejemplo https://ejemplo.com/skin.png",
   "zianmanager.skin.err.url_https": "Solo se admiten enlaces https. Usa una dirección que empiece por https://",
   "zianmanager.skin.err.url_private": "El enlace apunta a una dirección interna o privada, y eso no se permite. Usa una web pública.",
-  "zianmanager.skin.err.url_unresolved": "No se pudo encontrar el servidor %s. Revisa la dirección del enlace."
+  "zianmanager.skin.err.url_unresolved": "No se pudo encontrar el servidor %s. Revisa la dirección del enlace.",
+  "zianmanager.error.need_permission": "Necesitas %s",
+  "zianmanager.error.text_too_long": "Texto demasiado largo",
+  "zianmanager.ui.skin.slim": "Slim",
+  "zianmanager.skin.cmd.model_slim": "slim",
+  "zianmanager.skin.cmd.model_normal": "normal"
 }

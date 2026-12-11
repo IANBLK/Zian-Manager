@@ -21,7 +21,7 @@ public final class SkinsScreen extends QuestScreenBase{
   if(current==null)selected="";
   int listW=232;
   for(int i=0;i<entries.size();i++){var e=entries.get(i).getAsJsonObject();String id=e.get("id").getAsString();
-   String text=(id.equals(selected)?"▶ ":"")+e.get("name").getAsString()+" · "+(e.get("approved").getAsBoolean()?Ui.t("aprobada"):Ui.t("pendiente"))+" · "+(e.get("slim").getAsBoolean()?"Slim":Ui.t("Normal"));
+   String text=(id.equals(selected)?"▶ ":"")+e.get("name").getAsString()+" · "+(e.get("approved").getAsBoolean()?Ui.t("aprobada"):Ui.t("pendiente"))+" · "+(e.get("slim").getAsBoolean()?Ui.t("Slim"):Ui.t("Normal"));
    button(left+12,top+46+i*24,listW,font.plainSubstrByWidth(text,listW-12),Ui.t("Pulsa para ver la vista previa de esta skin y poder aprobarla, rechazarla o cambiar su modelo."),()->{selected=id;rebuildWidgets();});}
   int col=(w-24-12)/3;boolean has=current!=null,approved=has&&current.get("approved").getAsBoolean();
   button(left+12,top+174,col,Ui.t("Aprobar"),Ui.t("Aprueba la skin: desde ese momento se puede asignar a un NPC y todos los jugadores la ven. Solo se puede si está pendiente."),()->send("approve")).active=has&&!approved;

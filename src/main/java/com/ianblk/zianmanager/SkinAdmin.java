@@ -15,7 +15,7 @@ final class SkinAdmin{
  static void clearPending(UUID id){pending.remove(id);}
  private SkinAdmin(){}
  static boolean allowed(net.minecraft.commands.CommandSourceStack source){return ManagerPermissions.allows(source,SkinRuntime.PERMISSION,true);}
- private static void require(ServerPlayer player){if(!SkinRuntime.isAdmin(player))throw new IllegalArgumentException("Necesitas zianmanager.admin.skins");}
+ private static void require(ServerPlayer player){if(!SkinRuntime.isAdmin(player))throw new TranslatableException("zianmanager.error.need_permission","Necesitas %s","zianmanager.admin.skins");}
  static NickRuntime.Outcome fail(NickProblem p){return new NickRuntime.Outcome('e',p);}
  private static NickRuntime.Outcome done(String key,String fallback,Object... args){return new NickRuntime.Outcome('o',NickProblem.of(key,fallback,args));}
  static void audit(NickService.Actor actor,String op,String result,String detail){ZianManager.LOGGER.info("[ZIAN-AUDIT] module=skins admin={}({}) op={} result={} detail={}",actor.name(),actor.uuid(),op,result,detail);}
@@ -64,14 +64,14 @@ final class SkinAdmin{
  /** Acciones de la pantalla; tras cada una se vuelve a enviar la vista con el resultado. */
  static void action(ServerPlayer player,String type,String id,String operation,JsonObject f){
   require(player);var actor=NickRuntime.actor(player.createCommandSourceStack());
-  String skin=f.has("skin")?f.get("skin").getAsString():"";if(skin.length()>48)throw new IllegalArgumentException("Texto demasiado largo");
+  String skin=f.has("skin")?f.get("skin").getAsString():"";if(skin.length()>48)throw new TranslatableException("zianmanager.error.text_too_long","Texto demasiado largo");
   NickRuntime.Outcome outcome;
   switch(operation){
    case "approve","slim_on","slim_off","reject"->outcome=execute(actor,operation,skin,false);
    case "undo"->outcome=execute(actor,"undo","",true);
    case "link"->{
     String name=f.has("name")?f.get("name").getAsString():"",url=f.has("url")?f.get("url").getAsString():"";
-    if(name.length()>32||url.length()>512)throw new IllegalArgumentException("Texto demasiado largo");
+    if(name.length()>32||url.length()>512)throw new TranslatableException("zianmanager.error.text_too_long","Texto demasiado largo");
     boolean slim=f.has("slim")&&f.get("slim").getAsBoolean();
     outcome=new NickRuntime.Outcome('w',NickProblem.of("zianmanager.skin.cmd.downloading","Descargando la skin %s… el resultado llegará al chat.",name));
     SkinRuntime.link(actor,name,url,slim,result->{

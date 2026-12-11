@@ -107,6 +107,26 @@ class QuestPlayTest {
         assertEquals("zianmanager.quest.err.not_found", p.start(me, "nada", "a", 0).problem().key());
     }
 
+    @Test void nonRepeatableCannotBeOfferedOrStartedAgainEvenAfterAnyWait() throws Exception {
+        var q = new Quest("n", "N", "a", List.of(new Quest.Step("a", "", List.of())), List.of(), false, 0);
+        var p = play(q);
+        p.start(me, "n", "a", 0);
+        assertNotNull(p.advance(me, "n", "a", new FakeBag(), 1).completed());
+        assertTrue(p.offers(me, "a", 1000 * H).isEmpty());
+        assertEquals("zianmanager.quest.play.cannot_start", p.start(me, "n", "a", 1000 * H).problem().key());
+    }
+
+    @Test void completionIsReturnedOnlyAfterProgressIsSaved() throws Exception {
+        var q = new Quest("s", "S", "a", List.of(new Quest.Step("a", "", List.of())), List.of(Quest.Reward.item("minecraft:diamond", 1)), false, 0);
+        var p = play(q);
+        p.start(me, "s", "a", 0);
+        Files.delete(dir.resolve("data/quest_progress.json"));
+        Files.createDirectories(dir.resolve("data/quest_progress.json/x"));
+        var r = p.advance(me, "s", "a", new FakeBag(), 1);
+        assertFalse(r.ok());
+        assertNull(r.completed());
+    }
+
     @Test void repeatableWaitsForCooldown() throws Exception {
         var q = new Quest("r", "R", "a", List.of(new Quest.Step("a", "", List.of())), List.of(), true, 3600);
         var p = play(q);

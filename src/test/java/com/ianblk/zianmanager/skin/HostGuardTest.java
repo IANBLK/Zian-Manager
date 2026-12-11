@@ -40,6 +40,24 @@ class HostGuardTest {
         assertEquals("url_unresolved", key("https://nope.example/a.png", h -> new InetAddress[0]));
     }
 
+    @Test void ipv6AndMappedIpv4Variants() throws Exception {
+        for (var s : new String[] {"::ffff:192.168.0.1", "::ffff:169.254.169.254", "::ffff:7f00:1", "0:0:0:0:0:ffff:a00:1", "ff02::1", "fe80::abcd", "::ffff:0.0.0.0"})
+            assertFalse(HostGuard.isPublic(ip(s)), s);
+        assertTrue(HostGuard.isPublic(ip("::ffff:93.184.216.34")));
+        assertEquals("url_private", key("https://[::ffff:127.0.0.1]/a.png", HostGuard.SYSTEM));
+        assertEquals("url_private", key("https://[fd00::1]/a.png", HostGuard.SYSTEM));
+        assertEquals("url_private", key("https://2130706433/a.png", HostGuard.SYSTEM));
+    }
+
+    @Test void everyRedirectHopIsCheckedWithTheSameRules() throws Exception {
+        var base = java.net.URI.create("https://example.com/a.png");
+        assertEquals("url_private", key(base.resolve("https://169.254.169.254/x").toString(), HostGuard.SYSTEM));
+        assertEquals("url_https", key(base.resolve("http://example.com/x").toString(), PUBLIC));
+        assertEquals("url_bad", key(base.resolve("https://example.com:8080/x").toString(), PUBLIC));
+        assertEquals("url_private", key(base.resolve("/x").toString(), h -> new InetAddress[] {ip("10.0.0.1")}));
+        assertEquals("example.com", HostGuard.check(base.resolve("/b.png").toString(), PUBLIC).getHost());
+    }
+
     @Test void downloadReadsAtMostLimitPlusOne() throws Exception {
         assertEquals(11, SkinFetch.readLimited(new java.io.ByteArrayInputStream(new byte[100]), 10).length);
         assertEquals(5, SkinFetch.readLimited(new java.io.ByteArrayInputStream(new byte[5]), 10).length);

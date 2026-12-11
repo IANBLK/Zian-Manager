@@ -21,4 +21,4 @@ NPC con diálogo, multi-TP y tradeos; tiempos, bóvedas y utilidades de servidor
 
 - `ManagerRuntime.java` (`action`), `core/Definitions.java`, `ManagerPermissions`. Raíces `zianmanager` y `tiempos`.
 - Líneas muy densas: cambios mínimos, sin reformatear.
-- Apodos (`nick/`, `NickCommands`, `NickAdmin`): `/zianmanager apodo poner|quitar|ver|deshacer` (nodo `admin.nick`), sección Apodos en la GUI de admin. Se ven en tab y sobre la cabeza/chat (`NameFormat`, `TabListNameFormat`); el nombre real sale de `getGameProfile().getName()`. Copias rotadas, deshacer y registro `[ZIAN-AUDIT]`. Plan: `docs/plan/apodos.md`.
+- Apodos (`nick/`, `NickCommands`, `NickAdmin`): `/zianmanager apodo poner|quitar|ver|deshacer` (nodo `zianmanager.admin.nick`), sección Apodos en la GUI de admin. Se ven en tab y sobre la cabeza/chat (`NameFormat`, `TabListNameFormat`); el nombre real sale de `getGameProfile().getName()`. Copias rotadas, deshacer y registro `[ZIAN-AUDIT]`. Plan: `docs/plan/apodos.md`.

@@ -174,10 +174,11 @@ public final class ManagerRuntime {
                 loot.deliver(player,UUID.fromString(id));return;
             }
             if(session.type.equals("dialogue")){
-                if(!Set.of("npc_command","npc_trade").contains(action.operation()))throw new IllegalArgumentException("Acción inválida");
+                if(!Set.of("npc_command","npc_trade","quest").contains(action.operation()))throw new IllegalArgumentException("Acción inválida");
                 var npc=store.data().npcs().get(UUID.fromString(id));var entity=player.serverLevel().getEntity(UUID.fromString(id));
                 if(npc==null || entity==null || entity.distanceToSqr(player)>36 || !npc.dimension().equals(dimension(player)) || !ManagerPermissions.allows(player.createCommandSourceStack(),"npc",false))throw new IllegalArgumentException("NPC no disponible");
                 if(action.operation().equals("npc_trade")){NpcTrading.get().open(player,npc.uuid());return;}
+                if(action.operation().equals("quest")){QuestRuntime.handle(player,npc,str(f,"button",""));return;}
                 String buttonId=str(f,"button","main");String chosenCommand;int cooldown;
                 if(buttonId.equals("main")){chosenCommand=npc.command();cooldown=npc.cooldownSeconds();}else{var selectedButton=npc.extraActions().stream().filter(b->b.id().equals(buttonId)).findFirst().orElseThrow(()->new IllegalArgumentException("Botón inexistente"));chosenCommand=selectedButton.command();cooldown=selectedButton.cooldownSeconds();}
                 if(chosenCommand.isBlank())throw new IllegalArgumentException("Botón sin comando");
@@ -326,7 +327,7 @@ public final class ManagerRuntime {
     public void openDialogue(ServerPlayer player,NpcSpec npc){
         if(!ManagerPermissions.allows(player.createCommandSourceStack(),"npc",false)){player.sendSystemMessage(com.ianblk.zianmanager.Messages.format(Component.translatableWithFallback("zianmanager.npc.no_permission","No tienes permiso para hablar con este NPC.")));return;}
         UUID token=UUID.randomUUID();sessions.put(player.getUUID(),new Session(token,"dialogue",npc.uuid().toString(),System.currentTimeMillis()+300000,null));
-        var out=new JsonObject();out.addProperty("type","dialogue");out.addProperty("token",token.toString());out.addProperty("title",npc.name());out.addProperty("text",npc.text().replace("\\n","\n"));out.addProperty("button",npc.button());var actions=new JsonArray();if(!npc.command().isBlank()){var a=new JsonObject();a.addProperty("id","main");a.addProperty("label",npc.button());actions.add(a);}for(var button:npc.extraActions()){var a=new JsonObject();a.addProperty("id",button.id());a.addProperty("label",button.label());actions.add(a);}if(NpcTrading.get().has(npc.uuid())&&NpcTrading.allowed(player)){var trade=new JsonObject();trade.addProperty("id","trade");trade.addProperty("label","Comerciar");trade.addProperty("trade",true);actions.add(trade);}out.add("actions",actions);out.addProperty("available",!actions.isEmpty());ManagerNetwork.send(player,out.toString());
+        var out=new JsonObject();out.addProperty("type","dialogue");out.addProperty("token",token.toString());out.addProperty("title",npc.name());out.addProperty("text",npc.text().replace("\\n","\n"));out.addProperty("button",npc.button());var actions=new JsonArray();if(!npc.command().isBlank()){var a=new JsonObject();a.addProperty("id","main");a.addProperty("label",npc.button());actions.add(a);}for(var button:npc.extraActions()){var a=new JsonObject();a.addProperty("id",button.id());a.addProperty("label",button.label());actions.add(a);}if(NpcTrading.get().has(npc.uuid())&&NpcTrading.allowed(player)){var trade=new JsonObject();trade.addProperty("id","trade");trade.addProperty("label","Comerciar");trade.addProperty("trade",true);actions.add(trade);}QuestRuntime.dialogue(player,npc.uuid().toString(),out,actions);out.add("actions",actions);out.addProperty("available",!actions.isEmpty());ManagerNetwork.send(player,out.toString());
     }
     private void placeNpc(NpcSpec npc){var level=level(npc.dimension());if(level==null || !level.getChunkSource().hasChunk(((int)npc.point().x())>>4,((int)npc.point().z())>>4))return;var entity=level.getEntity(npc.uuid());
         if(entity!=null && !(entity instanceof ManagerNpcs.DialogueNpc)){entity.discard();entity=null;}

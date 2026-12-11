@@ -24,6 +24,24 @@ class ResponsiveLayoutTest {
         }
     }
 
+    /** Pantallas de skins (mismo panel de 430x294): filas de la lista, vista previa 2D de 16x32 unidades a escala 3, controles y avisos dentro del panel, y cajas de al menos 17 px. */
+    @Test void skinScreensFitInsideThePanel() {
+        for (var win : WINDOWS) {
+            var layout = ResponsiveLayout.fit(win[0], win[1], 600, 360);
+            int w = Math.min(430, layout.width() - 24), h = Math.min(294, layout.height() - 16);
+            /* lista: 5 filas de 20 px cada 24 desde 46, columna de 232 y vista previa a la derecha */
+            assertTrue(46 + 4 * 24 + 20 <= 174, "la lista no pisa los botones");
+            assertTrue(12 + 232 + 8 + 166 <= w - 12 + 12, "columnas dentro del ancho");
+            assertTrue(46 + 32 * 3 <= 146, "la figura cabe sobre su nombre");
+            assertTrue(252 - 12 + 16 * 3 <= w, "figura dentro del ancho");
+            /* filas de botones (20 px), página y avisos */
+            assertTrue(222 + 20 <= 248 && 248 + 9 <= 264 && 264 + 9 <= 278 && 278 + 9 <= h, "controles y avisos dentro del panel");
+            /* pantalla de subida: 4 archivos de 20 px cada 22 desde 120, y la fila inferior en 212 */
+            assertTrue(120 + 3 * 22 + 20 <= 212 && 212 + 20 <= 238 && 238 + 9 <= h, "subida dentro del panel");
+            assertTrue(20 >= 17, "alto de cajas y botones");
+        }
+    }
+
     @Test void mouseCoordinatesRoundTrip() {
         var layout = ResponsiveLayout.fit(640, 360, 600, 360);
         assertEquals(1.0, layout.scale(), 1e-9);

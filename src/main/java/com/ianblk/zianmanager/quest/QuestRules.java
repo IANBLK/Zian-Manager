@@ -28,7 +28,7 @@ public final class QuestRules{
    var seen=new HashSet<String>();
    for(var d:s.deliveries()){
     if(d.count()<1||d.count()>MAX_COUNT)out.add(NickProblem.of("zianmanager.quest.err.delivery_count","Una entrega del paso %s pide %s unidades: debe ser de 1 a 2.304.",n(i),n(d.count())));
-    if(d.item()==null||d.item().isEmpty()||!c.itemExists().test(d.item()))out.add(NickProblem.of("zianmanager.quest.err.delivery_item","El objeto «%s» de una entrega del paso %s no existe: usa «Añadir objeto de la mano».",String.valueOf(d.item()),n(i)));
+    if(d.item()==null||d.item().isEmpty()||!c.itemExists().test(d.item()))out.add(NickProblem.of("zianmanager.quest.err.delivery_item","El objeto «%s» de una entrega del paso %s no existe: usa «Añadir de la mano».",String.valueOf(d.item()),n(i)));
     else if(!seen.add(d.item()))out.add(NickProblem.of("zianmanager.quest.err.delivery_dup","El objeto «%s» está repetido en el paso %s: junta las cantidades en una sola entrega.",d.item(),n(i)));
    }
   }
@@ -37,7 +37,7 @@ public final class QuestRules{
    boolean hasItem=r.item()!=null&&!r.item().isEmpty();
    if(hasItem&&r.isCommand())out.add(NickProblem.of("zianmanager.quest.err.reward_both","Una recompensa no puede ser objeto y comando a la vez: sepáralas."));
    else if(r.isCommand()){if(!c.commandAllowed().test(r.command()))out.add(NickProblem.of("zianmanager.quest.err.reward_command","El comando «%s» no está en la lista blanca: pide a un OP 4 que lo añada o elige otro.",r.command()));}
-   else if(!hasItem||!c.itemExists().test(r.item()))out.add(NickProblem.of("zianmanager.quest.err.reward_item","El objeto «%s» de una recompensa no existe: usa «Añadir objeto de la mano».",String.valueOf(r.item())));
+   else if(!hasItem||!c.itemExists().test(r.item()))out.add(NickProblem.of("zianmanager.quest.err.reward_item","El objeto «%s» de una recompensa no existe: usa «Añadir de la mano».",String.valueOf(r.item())));
    else if(r.count()<1||r.count()>MAX_COUNT)out.add(NickProblem.of("zianmanager.quest.err.reward_count","Una recompensa pide %s unidades: debe ser de 1 a 2.304.",n(r.count())));
   }
   if(q.cooldownSeconds()<0||q.cooldownSeconds()>MAX_COOLDOWN)out.add(NickProblem.of("zianmanager.quest.err.cooldown","La espera de la misión %s (%s s) debe estar entre 0 y 2.592.000 s (30 días).",q.id(),n(q.cooldownSeconds())));

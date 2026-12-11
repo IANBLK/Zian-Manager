@@ -29,7 +29,7 @@ public final class SkinRuntime{
   NeoForge.EVENT_BUS.addListener((ServerStartedEvent e)->start(e.getServer()));
   NeoForge.EVENT_BUS.addListener((ServerStoppedEvent e)->{service=null;server=null;SkinAdmin.clearPending();});
   NeoForge.EVENT_BUS.addListener((PlayerEvent.PlayerLoggedInEvent e)->{if(e.getEntity() instanceof ServerPlayer p)sendCatalog(p);});
-  NeoForge.EVENT_BUS.addListener((PlayerEvent.PlayerLoggedOutEvent e)->SkinAdmin.clearPending(e.getEntity().getUUID()));
+  NeoForge.EVENT_BUS.addListener((PlayerEvent.PlayerLoggedOutEvent e)->{SkinAdmin.clearPending(e.getEntity().getUUID());LIMIT.forget(e.getEntity().getUUID());});
  }
  private static void start(MinecraftServer value){
   try{

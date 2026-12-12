@@ -14,8 +14,10 @@ public interface StreamPlatform extends AutoCloseable{
  /** Canje de puntos del canal (solo el canal principal). */
  record Redemption(String userId,String login,String title){}
  enum State{OFF,CONNECTING,CONNECTED,ERROR}
- /** detail: motivo corto y ya limpio de secretos (puede estar vacío). */
- record Status(State state,String detail){}
+ /** detail: clave de traducción del motivo (vacía si no hay) y args: sus argumentos ya limpios de secretos. */
+ record Status(State state,String detail,List<String> args){public Status(State state,String detail){this(state,detail,List.of());}}
+ /** Fallo con motivo traducible: la clave y sus argumentos; el mensaje es solo para el registro. */
+ final class Reason extends IOException{private final String key;private final List<String> args;public Reason(String key,List<String> args){super(key+" "+args);this.key=key;this.args=args;}public String key(){return key;}public List<String> args(){return args;}}
  /** El token no tiene permiso sobre ese canal (en Twitch: ZIANBLK no es moderador de él). */
  final class Forbidden extends IOException{public Forbidden(String message){super(message);}}
  /** Identificador estable que se guarda en los vínculos, por ejemplo "twitch". */

@@ -36,7 +36,8 @@ public final class StreamerScreen extends QuestScreenBase{
   g.drawString(font,font.plainSubstrByWidth(Ui.t("Premios por ver los directos de los canales vigilados."),w-24),left+12,top+30,0xFFAAAAAA);
   String state=switch(data.get("state").getAsString()){case "CONNECTED"->Ui.t("conectada");case "CONNECTING"->Ui.t("conectando");case "ERROR"->Ui.t("con error");default->Ui.t("apagada");};
   boolean error=data.get("state").getAsString().equals("ERROR");String detail=data.get("detail").getAsString();
-  g.drawString(font,font.plainSubstrByWidth(Ui.t("Conexión con Twitch: %s",state)+(detail.isEmpty()?"":" · "+detail),w-24),left+12,top+48,error?0xFFFF7777:0xFF8FE88F);
+  var reason=new java.util.ArrayList<Object>();data.getAsJsonArray("detailArgs").forEach(a->reason.add(a.getAsString()));
+  g.drawString(font,font.plainSubstrByWidth(Ui.t("Conexión con Twitch: %s",state)+(detail.isEmpty()?"":" · "+Component.translatable(detail,reason.toArray()).getString()),w-24),left+12,top+48,error?0xFFFF7777:0xFF8FE88F);
   g.drawString(font,Ui.t("Intervalo (minutos)"),left+12,top+94,0xFFDDDDDD);
   g.drawString(font,Ui.t("Probabilidad del drop (porcentaje)"),left+12,top+118,0xFFDDDDDD);
   String live=data.get("live").getAsString();

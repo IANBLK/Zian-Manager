@@ -28,7 +28,8 @@ public final class TwitchPlatform implements StreamPlatform{
  private final String mainChannel,api,tokenUrl,wsUrl;private final HttpClient http;private final Account bot,broadcaster;
  private final ScheduledExecutorService executor=Executors.newSingleThreadScheduledExecutor(r->{var t=new Thread(r,"zian-streamer-twitch");t.setDaemon(true);return t;});
  private final Map<String,String> ids=new ConcurrentHashMap<>();
- private volatile Status status=new Status(State.OFF,"");private volatile boolean closed,redemptions=true;
+ private volatile Status status=new Status(State.OFF,"");
+ private static final String K="zianmanager.streamer.reason.";private volatile boolean closed,redemptions=true;
  private volatile Consumer<ChatMessage> chat;private volatile Consumer<Redemption> redeem;private volatile List<Channel> wanted=List.of();
  private final Set<String> subscribed=ConcurrentHashMap.newKeySet();private final Map<String,Long> lastTry=new ConcurrentHashMap<>();private volatile Socket chatSocket,redemptionSocket;
  public TwitchPlatform(Path secretsDir,String mainChannel){this(secretsDir.resolve(BOT_FILE),secretsDir.resolve(BROADCASTER_FILE),mainChannel,API,TOKEN_URL,WS_URL,HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(10)).followRedirects(HttpClient.Redirect.NEVER).build());}
@@ -37,7 +38,10 @@ public final class TwitchPlatform implements StreamPlatform{
  @Override public Status status(){return status;}
  @Override public boolean redemptionsAvailable(){return redemptions;}
  @Override public String account(){var l=bot.login;return l==null?"":l;}
- private void set(State state,String detail){var next=new Status(state,clean(detail));if(!next.equals(status)&&state==State.ERROR)NickLog.warn.accept("Zian Manager streamer: Twitch "+next.detail());status=next;}
+ private void set(State state,String detail,String... args){var next=new Status(state,detail,Arrays.stream(args).map(this::clean).toList());if(!next.equals(status)&&state==State.ERROR)NickLog.warn.accept("Zian Manager streamer: Twitch "+next.detail()+" "+next.args());status=next;}
+ /** Motivo traducible: el estado guarda la clave y los argumentos, el cliente y el comando arman el Component. */
+ private void set(State state,Reason reason){set(state,reason.key(),reason.args().toArray(new String[0]));}
+ private static Reason reasonOf(IOException error){return error instanceof Reason r?r:new Reason(K+"generic",List.of(String.valueOf(error.getMessage())));}
 
  /** Quita de un texto cualquier secreto conocido y lo deja corto y en una línea. */
  String clean(String text){
@@ -46,14 +50,14 @@ public final class TwitchPlatform implements StreamPlatform{
   out=out.replaceAll("(?i)(access_token|refresh_token|client_secret|authorization|bearer)([\"'=: ]+)[A-Za-z0-9_\\-.]{8,}","$1$2***").replaceAll("\\s+"," ").trim();
   return out.length()>160?out.substring(0,160)+"…":out;
  }
- private IOException fail(String message){return new IOException(clean(message));}
+ private Reason fail(String key,String... args){var clean=Arrays.stream(args).map(this::clean).toList();return new Reason(K+key,clean);}
  private static String form(Map<String,String> values){var b=new StringBuilder();values.forEach((k,v)->{if(b.length()>0)b.append('&');b.append(URLEncoder.encode(k,StandardCharsets.UTF_8)).append('=').append(URLEncoder.encode(v,StandardCharsets.UTF_8));});return b.toString();}
  private JsonObject body(HttpResponse<String> response){try{return JsonParser.parseString(response.body()).getAsJsonObject();}catch(RuntimeException error){return new JsonObject();}}
  private String message(JsonObject o){return o.has("message")&&o.get("message").isJsonPrimitive()?o.get("message").getAsString():"";}
  private HttpResponse<String> send(HttpRequest request)throws IOException{
   try{return http.send(request,HttpResponse.BodyHandlers.ofString());}
-  catch(InterruptedException error){Thread.currentThread().interrupt();throw fail("interrumpido");}
-  catch(IOException error){throw fail("sin conexión con Twitch ("+error.getClass().getSimpleName()+")");}
+  catch(InterruptedException error){Thread.currentThread().interrupt();throw fail("interrupted");}
+  catch(IOException error){throw fail("no_connection",error.getClass().getSimpleName());}
  }
  private static String q(String s){return URLEncoder.encode(s,StandardCharsets.UTF_8);}
  private JsonArray data(JsonObject o){return o.has("data")&&o.get("data").isJsonArray()?o.getAsJsonArray("data"):new JsonArray();}
@@ -66,13 +70,13 @@ public final class TwitchPlatform implements StreamPlatform{
   /** Lee el archivo de secretos; el mensaje de error nombra el campo que falta, nunca su valor. fallback: cuenta de la que tomar client_id y client_secret si este archivo no los trae. */
   synchronized void loadSecrets(Account fallback)throws IOException{
    JsonObject json;
-   try{json=AtomicJson.read(file,JsonObject.class,null);}catch(IOException|RuntimeException error){throw fail("el archivo de secretos "+file.getFileName()+" no se puede leer");}
-   if(json==null)throw fail("falta el archivo de secretos config/zianmanager/secrets/"+file.getFileName());
+   try{json=AtomicJson.read(file,JsonObject.class,null);}catch(IOException|RuntimeException error){throw fail("secrets_unreadable",file.getFileName().toString());}
+   if(json==null)throw fail("secrets_missing",file.getFileName().toString());
    String[] values=new String[3];String[] fields={"client_id","client_secret","refresh_token"};
    for(int i=0;i<3;i++){
     try{values[i]=json.has(fields[i])?json.get(fields[i]).getAsString().trim():"";}catch(RuntimeException error){values[i]="";}
     if(values[i].isEmpty()&&fallback!=null&&i<2)values[i]=i==0?fallback.clientId:fallback.clientSecret;
-    if(values[i].isEmpty())throw fail("falta el campo "+fields[i]+" en "+file.getFileName());
+    if(values[i].isEmpty())throw fail("secrets_field",fields[i],file.getFileName().toString());
    }
    clientId=values[0];clientSecret=values[1];refreshToken=values[2];
   }
@@ -81,19 +85,19 @@ public final class TwitchPlatform implements StreamPlatform{
    var request=HttpRequest.newBuilder(URI.create(tokenUrl)).timeout(TIMEOUT).header("Content-Type","application/x-www-form-urlencoded")
     .POST(HttpRequest.BodyPublishers.ofString(form(Map.of("client_id",clientId,"client_secret",clientSecret,"grant_type","refresh_token","refresh_token",refreshToken)))).build();
    var response=send(request);var json=body(response);
-   if(response.statusCode()!=200||!json.has("access_token"))throw fail("no se pudo renovar el token de "+file.getFileName()+" (HTTP "+response.statusCode()+" "+message(json)+"); revisa el archivo de secretos");
+   if(response.statusCode()!=200||!json.has("access_token"))throw fail("token_refresh",file.getFileName().toString(),""+response.statusCode(),message(json));
    accessToken=json.get("access_token").getAsString();
    if(json.has("refresh_token")){
     String next=json.get("refresh_token").getAsString();
     if(!next.isEmpty()&&!next.equals(refreshToken)){
      pastRefresh.add(refreshToken);refreshToken=next;
      try{var f=AtomicJson.read(file,JsonObject.class,new JsonObject());f.addProperty("refresh_token",next);AtomicJson.write(file,f);}
-     catch(IOException|RuntimeException error){throw fail("Twitch cambió el refresh_token de "+file.getFileName()+" y no se pudo guardar; actualízalo a mano");}
+     catch(IOException|RuntimeException error){throw fail("token_save",file.getFileName().toString());}
     }
    }
   }
   JsonObject call(String path,String json,int attempts)throws IOException{
-   if(clientId.isEmpty())throw fail("las credenciales de "+file.getFileName()+" no están cargadas");
+   if(clientId.isEmpty())throw fail("credentials_not_loaded",file.getFileName().toString());
    if(accessToken.isEmpty())refresh();
    var builder=HttpRequest.newBuilder(URI.create(api+path)).timeout(TIMEOUT).header("Authorization","Bearer "+accessToken).header("Client-Id",clientId);
    if(json==null)builder.GET();else builder.header("Content-Type","application/json").POST(HttpRequest.BodyPublishers.ofString(json));
@@ -101,13 +105,13 @@ public final class TwitchPlatform implements StreamPlatform{
    if(response.statusCode()==401&&attempts>0){accessToken="";refresh();return call(path,json,attempts-1);}
    var out=body(response);
    if(response.statusCode()==403)throw new Forbidden(clean("Twitch respondió HTTP 403 "+message(out)));
-   if(response.statusCode()/100!=2)throw fail("Twitch respondió HTTP "+response.statusCode()+" "+message(out));
+   if(response.statusCode()/100!=2)throw fail("http_error",""+response.statusCode(),message(out));
    return out;
   }
   JsonObject get(String path)throws IOException{return call(path,null,1);}
   /** Id del usuario del token (y su nombre); se pide una vez. */
   synchronized String user()throws IOException{
-   if(userId==null){var d=data(get("/users"));if(d.isEmpty())throw fail("Twitch no conoce al usuario del token de "+file.getFileName());var o=d.get(0).getAsJsonObject();login=o.has("login")?o.get("login").getAsString().toLowerCase(Locale.ROOT):"";userId=o.get("id").getAsString();}
+   if(userId==null){var d=data(get("/users"));if(d.isEmpty())throw fail("user_unknown",file.getFileName().toString());var o=d.get(0).getAsJsonObject();login=o.has("login")?o.get("login").getAsString().toLowerCase(Locale.ROOT):"";userId=o.get("id").getAsString();}
    return userId;
   }
  }
@@ -123,7 +127,7 @@ public final class TwitchPlatform implements StreamPlatform{
    for(var e:data(bot.get(path.toString())))ids.put(e.getAsJsonObject().get("login").getAsString().toLowerCase(Locale.ROOT),e.getAsJsonObject().get("id").getAsString());
   }
  }
- private String idOf(Channel c)throws IOException{resolve(List.of(c));var id=ids.get(c.login());if(id==null)throw fail("Twitch no conoce el canal "+c.login());return id;}
+ private String idOf(Channel c)throws IOException{resolve(List.of(c));var id=ids.get(c.login());if(id==null)throw fail("channel_unknown",c.login());return id;}
 
  @Override public Set<String> live(List<Channel> channels)throws IOException{
   try{
@@ -134,7 +138,7 @@ public final class TwitchPlatform implements StreamPlatform{
    }
    if(status.state()==State.ERROR&&chatSocket!=null&&chatSocket.ws!=null)set(State.CONNECTED,"");
    return out;
-  }catch(IOException error){set(State.ERROR,error.getMessage());throw error;}
+  }catch(IOException error){set(State.ERROR,reasonOf(error));throw error;}
  }
  @Override public List<Chatter> chatters(Channel channel)throws IOException{
   try{
@@ -147,7 +151,7 @@ public final class TwitchPlatform implements StreamPlatform{
    }
    return out;
   }catch(Forbidden error){throw error;}
-  catch(IOException error){set(State.ERROR,error.getMessage());throw error;}
+  catch(IOException error){set(State.ERROR,reasonOf(error));throw error;}
  }
 
  /* Chat (cuenta bot) y canjes (cuenta del canal principal): EventSub por WebSocket, uno por cuenta. */
@@ -177,7 +181,7 @@ public final class TwitchPlatform implements StreamPlatform{
    catch(IOException error){NickLog.warn.accept("Zian Manager streamer: no se pudo escuchar el chat de "+c.login()+": "+error.getMessage());}
   }
   if(!subscribed.isEmpty()){socket.attempt=0;set(State.CONNECTED,"");}
-  else if(!all.isEmpty())set(State.ERROR,"no se pudo escuchar ningún chat");
+  else if(!all.isEmpty())set(State.ERROR,K+"chat_none");
  }
  private void syncRedemptions(String session){
   try{
@@ -195,7 +199,7 @@ public final class TwitchPlatform implements StreamPlatform{
   final Account account;final boolean primary;final Plan plan;
   volatile WebSocket ws;volatile String session;volatile long lastMessage;volatile int keepalive=10,attempt;volatile ScheduledFuture<?> reconnecting;volatile boolean up;
   Socket(Account account,boolean primary,Plan plan){this.account=account;this.primary=primary;this.plan=plan;}
-  void problem(String message){if(primary)set(State.ERROR,message);else{redemptions=false;NickLog.warn.accept("Zian Manager streamer: puntos del canal apagados: "+clean(message));}}
+  void problem(Reason reason){if(primary)set(State.ERROR,reason);else{redemptions=false;NickLog.warn.accept("Zian Manager streamer: puntos del canal apagados: "+clean(reason.getMessage()));}}
   void start(Loader loader){
    executor.scheduleWithFixedDelay(this::watchdog,5,5,TimeUnit.SECONDS);
    executor.execute(()->boot(loader,null));
@@ -205,7 +209,7 @@ public final class TwitchPlatform implements StreamPlatform{
    if(closed)return;
    try{loader.load();}
    catch(IOException error){
-    String message=error.getMessage();if(!Objects.equals(message,lastProblem))problem(message);
+    String message=error.getMessage();if(!Objects.equals(message,lastProblem))problem(reasonOf(error));
     try{executor.schedule(()->boot(loader,message),Math.min(60,1L<<Math.min(attempt++,6)),TimeUnit.SECONDS);}catch(RejectedExecutionException ignored){}
     return;
    }
@@ -213,8 +217,8 @@ public final class TwitchPlatform implements StreamPlatform{
   }
   void connect(String url,boolean moving){
    if(closed)return;
-   try{http.newWebSocketBuilder().connectTimeout(Duration.ofSeconds(10)).buildAsync(URI.create(url),new Handler(this,moving)).whenComplete((w,error)->{if(error!=null){problem("no se pudo abrir el chat ("+(error.getCause()==null?error:error.getCause()).getClass().getSimpleName()+")");if(!moving)reconnect();}});}
-   catch(RuntimeException error){problem("no se pudo abrir el chat");reconnect();}
+   try{http.newWebSocketBuilder().connectTimeout(Duration.ofSeconds(10)).buildAsync(URI.create(url),new Handler(this,moving)).whenComplete((w,error)->{if(error!=null){problem(fail("chat_open",(error.getCause()==null?error:error.getCause()).getClass().getSimpleName()));if(!moving)reconnect();}});}
+   catch(RuntimeException error){problem(fail("chat_open_plain"));reconnect();}
   }
   void reconnect(){
    if(closed)return;var old=reconnecting;if(old!=null&&old.getDelay(TimeUnit.MILLISECONDS)>0)return;
@@ -224,11 +228,11 @@ public final class TwitchPlatform implements StreamPlatform{
   }
   void watchdog(){
    if(closed||!up)return;
-   if(System.currentTimeMillis()-lastMessage>(keepalive*2L+5)*1000){problem("el chat dejó de responder; reconectando");var w=ws;ws=null;up=false;if(w!=null)w.abort();reconnect();}
+   if(System.currentTimeMillis()-lastMessage>(keepalive*2L+5)*1000){problem(fail("chat_silent"));var w=ws;ws=null;up=false;if(w!=null)w.abort();reconnect();}
   }
   void sync(){
    var id=session;if(id==null||closed)return;
-   try{plan.sync(this,id);}catch(IOException error){problem("no se pudo suscribir al chat: "+error.getMessage());var w=ws;ws=null;up=false;if(w!=null)w.abort();reconnect();}
+   try{plan.sync(this,id);}catch(IOException error){problem(reasonOf(error));var w=ws;ws=null;up=false;if(w!=null)w.abort();reconnect();}
   }
   void lost(WebSocket w){if(closed||ws!=w)return;ws=null;up=false;if(primary&&status.state()==State.CONNECTED)set(State.CONNECTING,"");reconnect();}
   void close(){var w=ws;ws=null;up=false;if(w!=null)w.abort();}
@@ -267,7 +271,7 @@ public final class TwitchPlatform implements StreamPlatform{
      if(type2.equals("channel.chat.message")){var l=chat;if(l!=null)l.accept(new ChatMessage(e.get("broadcaster_user_login").getAsString().toLowerCase(Locale.ROOT),e.get("chatter_user_id").getAsString(),e.get("chatter_user_login").getAsString(),e.getAsJsonObject("message").get("text").getAsString()));}
      else if(type2.equals("channel.channel_points_custom_reward_redemption.add")){var l=redeem;if(l!=null)l.accept(new Redemption(e.get("user_id").getAsString(),e.get("user_login").getAsString(),e.getAsJsonObject("reward").get("title").getAsString()));}
     }
-    case "revocation"->{if(!socket.primary)redemptions=false;else{set(State.ERROR,"Twitch revocó la suscripción al chat");w.abort();if(socket.ws==w)socket.ws=null;socket.reconnect();}}
+    case "revocation"->{if(!socket.primary)redemptions=false;else{set(State.ERROR,K+"revoked");w.abort();if(socket.ws==w)socket.ws=null;socket.reconnect();}}
     default->{/* session_keepalive y desconocidos: solo cuentan como señal de vida */}
    }
   }

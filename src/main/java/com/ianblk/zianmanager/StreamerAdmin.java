@@ -96,7 +96,7 @@ final class StreamerAdmin{
    out.addProperty("enabled",cfg.enabled());out.addProperty("interval",cfg.intervalMinutes());out.addProperty("chance",cfg.dropChance());out.addProperty("announce",cfg.announce());out.addProperty("night",cfg.nightVision());out.addProperty("channel",cfg.channel());
    out.addProperty("drops",cfg.drops().size());out.addProperty("fixed",cfg.fixed().size());out.addProperty("redemptions",cfg.redemptions().size());
    out.addProperty("channels",m.channels(StreamerRuntime.PLATFORM).size());out.addProperty("links",m.links().state().links().size());out.addProperty("live",String.join(", ",new TreeSet<>(m.live())));
-   var c=StreamerRuntime.connection();out.addProperty("state",c.state().name());out.addProperty("detail",c.detail());
+   var c=StreamerRuntime.connection();out.addProperty("state",c.state().name());out.addProperty("detail",c.detail());var detailArgs=new JsonArray();c.args().forEach(detailArgs::add);out.add("detailArgs",detailArgs);
    var p=StreamerRuntime.platform();out.addProperty("redemptionsMissing",p!=null&&!p.redemptionsAvailable());
    if(problem==null&&m.store().blocked()!=null){problem=m.store().blocked();kind='e';}
    if(problem==null&&m.links().blocked()!=null){problem=m.links().blocked();kind='e';}

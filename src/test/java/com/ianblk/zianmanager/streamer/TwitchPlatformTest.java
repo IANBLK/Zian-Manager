@@ -76,14 +76,14 @@ class TwitchPlatformTest {
         var error = assertThrows(java.io.IOException.class, () -> t.live(List.of(MAIN)));
         for (var secret : List.of("RT-secret-2", "client-secret-x", "AT-secret-1", "RT-old-1234"))
             assertFalse(error.getMessage().contains(secret), error.getMessage());
-        assertFalse(t.status().detail().contains("RT-secret-2"));
+        assertFalse((t.status().detail() + t.status().args()).contains("RT-secret-2"));
         assertEquals(StreamPlatform.State.ERROR, t.status().state());
         assertTrue(t.clean("Authorization: Bearer abcdefghijklmnop").contains("***"));
     }
 
     @Test void missingOrIncompleteSecretsNameTheFieldNotTheValue() throws Exception {
         var none = platform(dir.resolve("nada.json"));
-        assertTrue(assertThrows(java.io.IOException.class, () -> none.live(List.of(MAIN))).getMessage().contains("secretos"));
+        assertTrue(assertThrows(java.io.IOException.class, () -> none.live(List.of(MAIN))).getMessage().contains("secrets_missing"));
         var partial = platform(secrets("{\"client_id\":\"cid-1234\",\"refresh_token\":\"RT-old-1234\"}"));
         var message = assertThrows(java.io.IOException.class, () -> partial.live(List.of(MAIN))).getMessage();
         assertTrue(message.contains("client_secret"));

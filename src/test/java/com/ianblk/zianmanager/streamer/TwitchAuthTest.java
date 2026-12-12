@@ -54,7 +54,7 @@ class TwitchAuthTest {
         var error = assertThrows(java.io.IOException.class, () -> t.live(List.of(MAIN)));
         assertEquals(2, streams.get(), "un solo reintento");
         assertEquals(2, tokens.get());
-        var all = error.getMessage() + " " + t.status().detail() + " " + String.join(" ", logs);
+        var all = error.getMessage() + " " + t.status().detail() + t.status().args() + " " + String.join(" ", logs);
         assertFalse(logs.isEmpty(), "el error se registra");
         for (var secret : List.of("AT-secret-1", "AT-secret-2", "RT-secret-1", "RT-secret-2", "client-secret-x"))
             assertFalse(all.contains(secret), secret + " en: " + all);

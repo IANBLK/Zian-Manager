@@ -73,7 +73,7 @@ final class StreamerCommands{
   }
   if(admin(source)){
    var c=StreamerRuntime.connection();
-   ok(source,Component.translatableWithFallback("zianmanager.streamer.cmd.status_connection","Conexión con Twitch: %s %s",state(c.state()),c.detail()).withStyle(c.state()==StreamPlatform.State.ERROR?ChatFormatting.RED:ChatFormatting.GRAY));
+   ok(source,Component.translatableWithFallback("zianmanager.streamer.cmd.status_connection","Conexión con Twitch: %s %s",state(c.state()),c.detail().isEmpty()?Component.empty():Component.translatable(c.detail(),c.args().toArray())).withStyle(c.state()==StreamPlatform.State.ERROR?ChatFormatting.RED:ChatFormatting.GRAY));
    ok(source,Component.translatableWithFallback("zianmanager.streamer.cmd.status_channels","Canales vigilados: %s · vínculos: %s",m.channels(StreamerRuntime.PLATFORM).size(),m.links().state().links().size()));
   }
   return 1;

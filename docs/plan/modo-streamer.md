@@ -25,7 +25,7 @@ Criterio de Claude (Ian deja estas decisiones a su criterio):
 
 ## Casillas
 
-- [ ] 1. Modelo sin Minecraft (`streamer/`): configuración versionada con validación, vínculos y códigos, contador de tiempo, cola de drops por jugador, sorteo con pesos. Pruebas.
+- [x] 1. Modelo sin Minecraft (`streamer/`): configuración versionada con validación, vínculos y códigos, contador de tiempo, cola de drops por jugador, sorteo con pesos. Pruebas.
 - [ ] 2. `StreamPlatform` + `TwitchPlatform` (Helix y EventSub WebSocket, refresco de token, archivo de secretos). Falso para pruebas y smoke.
 - [ ] 3. Runtime: sondeo cada 60 s fuera del hilo principal, aviso de directo, visión nocturna del streamer, entrega al conectar y en el momento.
 - [ ] 4. Comandos con `.requires` explícito (`zianmanager.streamer` para jugadores, `zianmanager.admin.streamer` para admin; comandos solo OP4 con el nodo de la lista blanca).

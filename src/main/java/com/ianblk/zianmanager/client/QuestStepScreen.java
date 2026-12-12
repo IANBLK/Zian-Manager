@@ -13,7 +13,7 @@ final class QuestStepScreen extends QuestScreenBase{
  @Override protected void init(){layout();
   String shown=npcName(step.get("npc").getAsString());
   button(left+12,top+56,w-24,shown.isEmpty()?Ui.t("Sin seleccionar"):font.plainSubstrByWidth(shown,w-40),Ui.t("El personaje con el que se resuelve este paso. Elígelo de la lista."),()->minecraft.setScreen(new ChoiceScreen(this,Ui.t("Elegir NPC del paso"),npcs,false,v->{step.addProperty("npc",v);minecraft.setScreen(this);})));
-  var text=new MultiLineEditBox(font,left+12,top+96,w-24,52,Component.literal(Ui.t("Lo que el NPC le dice al jugador en este paso…")),Component.literal(Ui.t("Texto del paso")));
+  var text=scaledEditBox(font,left+12,top+96,w-24,52,Component.literal(Ui.t("Lo que el NPC le dice al jugador en este paso…")),Component.literal(Ui.t("Texto del paso")));
   text.setCharacterLimit(400);text.setValue(step.get("text").getAsString());text.setValueListener(v->step.addProperty("text",v));NickScreen.tip(text,Ui.t("Hasta 400 caracteres. Se muestra en el diálogo del NPC mientras el jugador está en este paso."));addRenderableWidget(text);
   var deliveries=step.getAsJsonArray("deliveries");int col=(w-30)/2;
   for(int i=0;i<deliveries.size();i++){int index=i;var d=deliveries.get(i).getAsJsonObject();

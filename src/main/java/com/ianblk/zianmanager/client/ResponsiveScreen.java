@@ -94,6 +94,12 @@ public abstract class ResponsiveScreen extends Screen {
   protected final void canvasScissor(GuiGraphics g,int left,int top,int right,int bottom){
     g.enableScissor((int)Math.floor(layout.x()+left*layout.scale()),(int)Math.floor(layout.y()+top*layout.scale()),(int)Math.ceil(layout.x()+right*layout.scale()),(int)Math.ceil(layout.y()+bottom*layout.scale()));
   }
+  /** 1.21.1: enableScissor ignora la pose escalada; esta caja recorta con el scissor del lienzo. */
+  protected final net.minecraft.client.gui.components.MultiLineEditBox scaledEditBox(net.minecraft.client.gui.Font f,int x,int y,int bw,int bh,Component hint,Component msg){
+    return new net.minecraft.client.gui.components.MultiLineEditBox(f,x,y,bw,bh,hint,msg){
+      @Override public void renderWidget(GuiGraphics g,int mx,int my,float pt){if(!visible)return;renderBackground(g);canvasScissor(g,getX()+1,getY()+1,getX()+width-1,getY()+height-1);g.pose().pushPose();g.pose().translate(0.0,-scrollAmount(),0.0);renderContents(g,mx,my,pt);g.pose().popPose();g.disableScissor();renderDecorations(g);}
+    };
+  }
   @Override public void setTooltipForNextRenderPass(java.util.List<net.minecraft.util.FormattedCharSequence> lines,net.minecraft.client.gui.screens.inventory.tooltip.ClientTooltipPositioner positioner,boolean replace){
     super.setTooltipForNextRenderPass(lines,net.minecraft.client.gui.screens.inventory.tooltip.DefaultTooltipPositioner.INSTANCE,replace);
   }

@@ -258,4 +258,55 @@ class StreamerModelTest {
         assertEquals(p, r.player());
         assertEquals("draw.d1", m.pending().get(p).get(0).drop());
     }
+
+    /** Ocupa la ruta con una carpeta no vacía: así cualquier escritura atómica sobre ese archivo falla. */
+    void breakFile(Path file) throws Exception {
+        Files.deleteIfExists(file); Files.createDirectories(file); Files.writeString(file.resolve("x"), "x");
+    }
+    void unbreak(Path file) throws Exception { Files.delete(file.resolve("x")); Files.delete(file); }
+
+    @Test void failedTimeWriteQueuesNothingAndFailedQueueReturnsTheSeconds() throws Exception {
+        var m = model();
+        m.save(admin, withDrop(m.config()), env, false, "test");
+        m.onChat(PLATFORM, chat("1", "!zian " + m.issueCode(player)));
+        var viewers = live(chatter("1"));
+        m.onPoll(viewers, PLATFORM, 5_000_000);
+        var links = dir.resolve("data").resolve(StreamerLinks.NAME);
+        breakFile(links);
+        assertTrue(m.onPoll(viewers, PLATFORM, 5_060_000).queued().isEmpty());
+        assertEquals(0, m.pending().size(player), "si falla el contador no se encola nada: no se duplica");
+        unbreak(links);
+        var pendingFile = dir.resolve("data/pending").resolve(player + ".json");
+        breakFile(pendingFile);
+        assertTrue(m.onPoll(viewers, PLATFORM, 5_120_000).queued().isEmpty());
+        assertEquals(0, m.pending().size(player));
+        assertEquals(60, m.links().seconds(player), "si falla la cola se devuelven los segundos");
+        unbreak(pendingFile);
+        assertEquals(Set.of(player), m.onPoll(viewers, PLATFORM, 5_180_000).queued());
+        assertTrue(m.pending().size(player) >= 1);
+    }
+
+    @Test void unreadablePendingFolderBlocksAllWrites() throws Exception {
+        var folder = dir.resolve("pend-file");
+        Files.writeString(folder, "no es una carpeta");
+        var pending = new PendingDrops(folder);
+        assertNotNull(pending.blockedAll());
+        var entry = new PendingDrops.Entry("i", "d", "minecraft:stick", 1, "", 0);
+        assertEquals("zianmanager.streamer.err.pending_unreadable", assertThrows(NickException.class, () -> pending.add(player, List.of(entry))).problem().key());
+        assertEquals(0, pending.size(player));
+    }
+
+    @Test void fullQueueIsReportedOnlyOnce() throws Exception {
+        var m = model();
+        m.save(admin, withDrop(m.config()), env, false, "test");
+        m.onChat(PLATFORM, chat("1", "!zian " + m.issueCode(player)));
+        var all = new ArrayList<PendingDrops.Entry>();
+        for (int i = 0; i < PendingDrops.MAX_PER_PLAYER; i++) all.add(new PendingDrops.Entry("e" + i, "d1", "minecraft:stick", 1, "", 0));
+        m.pending().add(player, all);
+        var viewers = live(chatter("1"));
+        m.onPoll(viewers, PLATFORM, 5_000_000);
+        assertEquals(Set.of(player), m.onPoll(viewers, PLATFORM, 5_060_000).full());
+        assertTrue(m.onPoll(viewers, PLATFORM, 5_120_000).full().isEmpty(), "la segunda vez no se repite el aviso");
+        assertEquals(PendingDrops.MAX_PER_PLAYER, m.pending().size(player));
+    }
 }

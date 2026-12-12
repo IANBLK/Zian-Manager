@@ -1152,5 +1152,10 @@
   "zianmanager.streamer.err.channel_full": "There are already 99 registered channels; remove one first.",
   "zianmanager.streamer.err.channel_missing": "That channel is not registered.",
   "zianmanager.streamer.err.draw_none": "No linked player is watching a live channel.",
-  "zianmanager.streamer.err.draw_no_drops": "There are no drops configured to raffle."
+  "zianmanager.streamer.err.draw_no_drops": "There are no drops configured to raffle.",
+  "zianmanager.streamer.err.pending_unreadable": "Could not read the drop queue folder (%s); no queue will be saved until it is fixed and the server restarts.",
+  "zianmanager.streamer.queue_full_admin": "The prize queue of %s is full (200): they win nothing more until it drains. This is reported only once.",
+  "zianmanager.streamer.queue_full": "Your stream prize queue is full (200). Log in and receive them: until then you win nothing more.",
+  "zianmanager.streamer.queue_left_one": "You have 1 stream prize left in the queue; it will be delivered within a minute.",
+  "zianmanager.streamer.queue_left": "You have %s stream prizes left in the queue; they will be delivered within a minute."
 }

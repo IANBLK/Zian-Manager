@@ -13,7 +13,7 @@ public final class PendingDrops{
  /** Copia del drop tal como se sorteó (item+count o command), para que cambiar la configuración después no altere lo que ya se ganó. */
  public record Entry(String id,String drop,String item,int count,String command,long at){public boolean isCommand(){return !command.isEmpty();}}
  private static final String CORRUPT="El archivo %s está dañado y no se tocará; revísalo o restaura una copia en config/zianmanager/config-backups.";
- private final Path dir;private final Map<UUID,List<Entry>> queues=new ConcurrentHashMap<>();private final Map<UUID,NickProblem> bad=new ConcurrentHashMap<>();
+ private final Path dir;private final Map<UUID,List<Entry>> queues=new ConcurrentHashMap<>();private final Map<UUID,NickProblem> bad=new ConcurrentHashMap<>();private volatile NickProblem all;
  public PendingDrops(Path dir){
   this.dir=dir;
   try(var files=StorageFiles.exists(dir)?StorageFiles.list(dir):java.util.stream.Stream.<Path>empty()){
@@ -24,7 +24,7 @@ public final class PendingDrops{
     catch(NickException error){bad.put(id,error.problem());NickLog.error.accept("[ZIAN-AUDIT] module=streamer op=load-pending player="+id+" result=BLOCKED reason="+error.getMessage());}
     catch(RuntimeException error){bad.put(id,NickProblem.of("zianmanager.nick.err.file_corrupt",CORRUPT,name));NickLog.error.accept("[ZIAN-AUDIT] module=streamer op=load-pending player="+id+" result=BLOCKED reason="+error);}
    }
-  }catch(IOException|RuntimeException error){NickLog.error.accept("[ZIAN-AUDIT] module=streamer op=load-pending result=BLOCKED reason="+error);}
+  }catch(IOException|RuntimeException error){all=NickProblem.of("zianmanager.streamer.err.pending_unreadable","No se pudo leer la carpeta de colas de drops (%s); no se guardará ninguna cola hasta arreglarla y reiniciar.",error.getClass().getSimpleName());NickLog.error.accept("[ZIAN-AUDIT] module=streamer op=load-pending result=BLOCKED reason="+error);}
  }
  static List<Entry> parse(JsonObject json){
   var out=new ArrayList<Entry>();
@@ -43,9 +43,11 @@ public final class PendingDrops{
  public List<Entry> get(UUID player){return queues.getOrDefault(player,List.of());}
  public int size(UUID player){return get(player).size();}
  public Set<UUID> players(){return Set.copyOf(queues.keySet());}
- public NickProblem blocked(UUID player){return bad.get(player);}
+ public NickProblem blocked(UUID player){var b=bad.get(player);return b!=null?b:all;}
+ /** Motivo por el que no se puede escribir ninguna cola (carpeta ilegible al arrancar), o null. */
+ public NickProblem blockedAll(){return all;}
  private void write(UUID player,List<Entry> next)throws NickException{
-  var b=bad.get(player);if(b!=null)throw new NickException(b);
+  var b=blocked(player);if(b!=null)throw new NickException(b);
   try{if(next.isEmpty())StorageFiles.deleteIfExists(file(player));else AtomicJson.writeEncoded(file(player),toJson(next));}
   catch(IOException error){throw new NickException(NickProblem.of("zianmanager.nick.err.write","No se pudo guardar %s; no se cambió nada. Revisa el disco y los permisos.",player+".json"),error);}
   if(next.isEmpty())queues.remove(player);else queues.put(player,List.copyOf(next));

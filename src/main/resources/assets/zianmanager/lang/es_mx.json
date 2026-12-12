@@ -1152,5 +1152,10 @@
   "zianmanager.streamer.err.channel_full": "Ya hay 99 canales registrados; quita alguno antes.",
   "zianmanager.streamer.err.channel_missing": "Ese canal no está registrado.",
   "zianmanager.streamer.err.draw_none": "No hay ningún jugador vinculado viendo un canal en directo.",
-  "zianmanager.streamer.err.draw_no_drops": "No hay drops configurados para sortear."
+  "zianmanager.streamer.err.draw_no_drops": "No hay drops configurados para sortear.",
+  "zianmanager.streamer.err.pending_unreadable": "No se pudo leer la carpeta de colas de drops (%s); no se guardará ninguna cola hasta arreglarla y reiniciar.",
+  "zianmanager.streamer.queue_full_admin": "La cola de premios de %s está llena (200): no gana más hasta que la vacíe. Se avisa una sola vez.",
+  "zianmanager.streamer.queue_full": "Tu cola de premios del directo está llena (200). Conéctate y recíbelos: mientras tanto no ganas más.",
+  "zianmanager.streamer.queue_left_one": "Te queda 1 premio del directo en cola; se entrega en el próximo minuto.",
+  "zianmanager.streamer.queue_left": "Te quedan %s premios del directo en cola; se entregan en el próximo minuto."
 }

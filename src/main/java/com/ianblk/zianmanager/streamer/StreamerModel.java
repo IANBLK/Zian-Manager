@@ -6,7 +6,7 @@ import java.util.*;
 import java.util.function.IntUnaryOperator;
 import java.util.function.LongSupplier;
 import java.util.function.Predicate;
-/** Modo streamer sin Minecraft: configuración con copias y deshacer, vínculos por código, tiempo de visualización y cola de drops. Se usa solo desde el hilo del servidor. */
+/** Modo streamer sin Minecraft: configuración con copias y deshacer, vínculos por código, tiempo de visualización y cola de drops. Se usa desde el hilo del servidor; solo channels() se lee también desde el hilo de sondeo (es seguro: el estado de los vínculos es inmutable y volátil). */
 public final class StreamerModel{
  public static final long POLL_MS=60_000;public static final int MAX_CHANNELS=99;
  public static final String MODULE="streamer";
@@ -15,11 +15,11 @@ public final class StreamerModel{
  public record Linked(UUID player,String login,UUID replacedPlayer){}
  /** Lo que se vio en un sondeo: canales en directo y espectadores de cada uno. */
  public record Sample(Set<String> live,Map<String,List<StreamPlatform.Chatter>> chatters){}
- /** queued: jugadores a los que este sondeo les ha encolado premios nuevos. */
- public record PollOutcome(Set<String> live,Set<String> wentLive,Set<String> wentOffline,Set<UUID> queued){}
+ /** queued: jugadores a los que este sondeo les ha encolado premios nuevos. full: jugadores cuya cola llena se avisa ahora por primera vez (una sola vez hasta que su cola baje a la mitad). */
+ public record PollOutcome(Set<String> live,Set<String> wentLive,Set<String> wentOffline,Set<UUID> queued,Set<UUID> full){}
  public record Redeemed(UUID player,PendingDrops.Entry entry){}
  private final StreamerStore store;private final StreamerLinks links;private final PendingDrops pending;private final LinkCodes codes;private final NickHistory history;private final LongSupplier clock;private final IntUnaryOperator random;private final WatchTime watch=new WatchTime(POLL_MS);
- private volatile Set<String> live=Set.of();private volatile Map<String,Set<UUID>> watching=Map.of();
+ private final Set<UUID> fullWarned=new HashSet<>();private volatile Set<String> live=Set.of();private volatile Map<String,Set<UUID>> watching=Map.of();
  public StreamerModel(Path configFile,Path dataDir,Path backups,Path log,LongSupplier clock){this(configFile,dataDir,backups,log,clock,new LinkCodes(),new java.util.Random()::nextInt);}
  public StreamerModel(Path configFile,Path dataDir,Path backups,Path log,LongSupplier clock,LinkCodes codes,IntUnaryOperator random){
   store=new StreamerStore(configFile);links=new StreamerLinks(dataDir.resolve(StreamerLinks.NAME));pending=new PendingDrops(dataDir.resolve("pending"));this.codes=codes;history=new NickHistory(backups,log,clock,MODULE);this.clock=clock;this.random=random;
@@ -119,7 +119,7 @@ public final class StreamerModel{
  public PollOutcome onPoll(Sample sample,String platform,long now){
   var cfg=config();var was=live;var nowLive=Set.copyOf(sample.live());
   var wentLive=new TreeSet<>(nowLive);wentLive.removeAll(was);var wentOffline=new TreeSet<>(was);wentOffline.removeAll(nowLive);
-  live=nowLive;var out=new HashSet<UUID>();var seen=new HashMap<String,Set<UUID>>();var viewers=new HashSet<UUID>();
+  live=nowLive;var out=new HashSet<UUID>();var full=new HashSet<UUID>();fullWarned.removeIf(id->pending.size(id)<PendingDrops.MAX_PER_PLAYER/2);var seen=new HashMap<String,Set<UUID>>();var viewers=new HashSet<UUID>();
   for(var channel:nowLive){
     var owner=links.byLogin(platform,channel);var here=new HashSet<UUID>();
     for(var c:sample.chatters().getOrDefault(channel,List.of())){var id=links.byAccount(platform,c.id());if(id!=null&&!id.equals(owner))here.add(id);}
@@ -128,19 +128,36 @@ public final class StreamerModel{
   watching=seen;
   long secs=watch.step(now,!nowLive.isEmpty());
   if(secs>0&&(!cfg.drops().isEmpty()||!cfg.fixed().isEmpty())&&links.blocked()==null&&!viewers.isEmpty()){
-   var seconds=new HashMap<>(links.state().seconds());long per=cfg.intervalSeconds();
+   var seconds=new HashMap<>(links.state().seconds());long per=cfg.intervalSeconds();var queued=new LinkedHashMap<UUID,List<PendingDrops.Entry>>();var back=new HashMap<UUID,Long>();
    for(var id:viewers){
     long total=seconds.getOrDefault(id,0L)+secs;int won=(int)Math.min(total/per,50);long rest=total%per;
     if(won>0){
      var entries=new ArrayList<PendingDrops.Entry>();for(int i=0;i<won;i++)entries.addAll(interval(cfg,now));
-     try{if(!entries.isEmpty()){pending.add(id,entries);out.add(id);}}
-     catch(NickException error){/* no cabe o no se puede guardar: no se gasta el tiempo, se reintenta en el próximo sondeo */NickLog.error.accept("[ZIAN-AUDIT] module=streamer op=queue player="+id+" result=FAILED reason="+error.getMessage());rest=Math.min(total,per);}
+     if(!entries.isEmpty()){queued.put(id,entries);back.put(id,Math.min(total,per));}
     }
     seconds.put(id,rest);
    }
-   try{links.update(s->new StreamerLinks.State(s.links(),seconds,s.channels()));}catch(NickException error){NickLog.error.accept("[ZIAN-AUDIT] module=streamer op=save-time result=FAILED reason="+error.getMessage());}
+   /* primero el contador con los segundos descontados y después la cola: si el servidor cae entre las dos escrituras se pierde como mucho un drop, nunca se duplica */
+   boolean saved=true;
+   try{links.update(s->new StreamerLinks.State(s.links(),seconds,s.channels()));}catch(NickException error){saved=false;NickLog.error.accept("[ZIAN-AUDIT] module=streamer op=save-time result=FAILED reason="+error.getMessage());}
+   if(saved){
+    var refund=new HashMap<UUID,Long>();
+    for(var q:queued.entrySet()){
+     var id=q.getKey();
+     try{pending.add(id,q.getValue());out.add(id);}
+     catch(NickException error){
+      refund.put(id,back.get(id));
+      if(pending.size(id)+q.getValue().size()>PendingDrops.MAX_PER_PLAYER){if(fullWarned.add(id))full.add(id);}
+      else NickLog.error.accept("[ZIAN-AUDIT] module=streamer op=queue player="+id+" result=FAILED reason="+error.getMessage());
+     }
+    }
+    if(!refund.isEmpty()){
+     try{links.update(s->{var m=new HashMap<>(s.seconds());m.putAll(refund);return new StreamerLinks.State(s.links(),m,s.channels());});}
+     catch(NickException error){NickLog.error.accept("[ZIAN-AUDIT] module=streamer op=refund-time result=LOST players="+refund.keySet()+" reason="+error.getMessage());}
+    }
+   }
   }
-  return new PollOutcome(nowLive,wentLive,wentOffline,out);
+  return new PollOutcome(nowLive,wentLive,wentOffline,out,full);
  }
  /** Canje de puntos: null si ningún canje configurado tiene ese título; con el jugador sin vincular devuelve player=null (se ignora). Si está vinculado, el premio entra en su cola. */
  public Redeemed redeem(String platform,StreamPlatform.Redemption r)throws NickException{

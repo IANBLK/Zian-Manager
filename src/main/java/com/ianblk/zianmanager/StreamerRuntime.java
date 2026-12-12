@@ -101,8 +101,17 @@ public final class StreamerRuntime{
   if(cfg.announce())for(var channel:out.wentLive())s.getPlayerList().broadcastSystemMessage(Messages.format(Component.translatableWithFallback("zianmanager.streamer.live_announce","¡%s está en directo en Twitch! https://twitch.tv/%s",channel,channel).withStyle(ChatFormatting.LIGHT_PURPLE)),false);
   for(var channel:out.wentLive())ZianManager.LOGGER.info("[ZIAN-AUDIT] module=streamer op=live channel={} result=DONE",channel);
   nightVision(m);
-  for(var id:out.queued()){var player=s.getPlayerList().getPlayer(id);if(player!=null)deliver(player);}
+  /* todos los conectados con cola (no solo los recién premiados): así el resto de una cola de más de 20 sale en el siguiente sondeo, sin trabajo por tick */
+  for(var id:m.pending().players()){var player=s.getPlayerList().getPlayer(id);if(player!=null&&m.pending().blocked(id)==null)deliver(player);}
   long now=System.currentTimeMillis();
+  var pendingBlock=m.pending().blockedAll();
+  if(pendingBlock!=null){var last=warned.get("pending");if(last==null||now-last>=WARN_MS){warned.put("pending",now);sayAdmins(Component.translatableWithFallback(pendingBlock.key(),pendingBlock.fallback(),pendingBlock.args().toArray()).withStyle(ChatFormatting.RED));}}
+  for(var id:out.full()){
+   var player=s.getPlayerList().getPlayer(id);var name=player!=null?player.getGameProfile().getName():id.toString();
+   ZianManager.LOGGER.warn("[ZIAN-AUDIT] module=streamer op=queue player={} result=FULL reason=queue-full; no more drops until it drains",id);
+   sayAdmins(Component.translatableWithFallback("zianmanager.streamer.queue_full_admin","La cola de premios de %s está llena (200): no gana más hasta que la vacíe. Se avisa una sola vez.",name).withStyle(ChatFormatting.YELLOW));
+   if(player!=null)say(player,Component.translatableWithFallback("zianmanager.streamer.queue_full","Tu cola de premios del directo está llena (200). Conéctate y recíbelos: mientras tanto no ganas más.").withStyle(ChatFormatting.YELLOW));
+  }
   for(var channel:forbidden){
    var last=warned.get(channel);if(last!=null&&now-last<WARN_MS)continue;warned.put(channel,now);
    String main=bot.isEmpty()?"ZianBot":bot;ZianManager.LOGGER.warn("[ZIAN-AUDIT] module=streamer op=chatters channel={} result=REFUSED reason=not-moderator",channel);
@@ -171,6 +180,8 @@ public final class StreamerRuntime{
    if(e==null)return;
    give(player,e);
   }
+  int left=m.pending().size(player.getUUID());
+  if(left>0)say(player,Component.translatableWithFallback(left==1?"zianmanager.streamer.queue_left_one":"zianmanager.streamer.queue_left",left==1?"Te queda 1 premio del directo en cola; se entrega en el próximo minuto.":"Te quedan %s premios del directo en cola; se entregan en el próximo minuto.",left).withStyle(ChatFormatting.YELLOW));
  }
  private static void give(ServerPlayer player,PendingDrops.Entry e){
   var s=server;if(s==null)return;

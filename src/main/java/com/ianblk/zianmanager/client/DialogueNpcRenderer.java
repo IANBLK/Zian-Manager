@@ -16,8 +16,8 @@ public final class DialogueNpcRenderer extends MobRenderer<DialogueNpc,PlayerMod
         slimModel=model;classicModel=new PlayerModel<>(context.bakeLayer(ModelLayers.PLAYER),false);
     }
     @Override public void render(DialogueNpc npc,float yaw,float partialTick,PoseStack pose,MultiBufferSource buffers,int light){
-        model=NpcSkins.get(npc.skin()).slim()?slimModel:classicModel;
+        model=SkinClient.slim(npc.skin())?slimModel:classicModel;
         super.render(npc,yaw,partialTick,pose,buffers,light);
     }
-    @Override public ResourceLocation getTextureLocation(DialogueNpc npc){return ResourceLocation.fromNamespaceAndPath("zianmanager","textures/entity/npcs/"+NpcSkins.get(npc.skin()).id()+".png");}
+    @Override public ResourceLocation getTextureLocation(DialogueNpc npc){return SkinClient.texture(npc.skin());}
 }

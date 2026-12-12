@@ -51,6 +51,44 @@ public final class ManagerNetwork {
         public static Map<UUID,String> read(net.minecraft.network.FriendlyByteBuf b){int n=b.readVarInt();if(n>com.ianblk.zianmanager.nick.NickWire.MAX||n<0)throw new IllegalArgumentException("demasiados apodos");var out=new HashMap<UUID,String>();for(int i=0;i<n;i++)out.put(b.readUUID(),b.readUtf(16));return out;}
         public Type<Nicks> type(){return TYPE;}
     }
+    /** Skin propia del catálogo: el cliente la pide por id+hash cuando la necesita. */
+    public record SkinEntry(String id,String name,boolean slim,String sha,boolean approved){}
+    public record SkinCatalog(List<SkinEntry> list) implements CustomPacketPayload {
+        public static final Type<SkinCatalog> TYPE=new Type<>(ResourceLocation.fromNamespaceAndPath("zianmanager","skin_catalog"));
+        public static final StreamCodec<RegistryFriendlyByteBuf,SkinCatalog> CODEC=new StreamCodec<>(){
+            public SkinCatalog decode(RegistryFriendlyByteBuf b){int n=b.readVarInt();if(n<0||n>SkinRuntime.MAX_CATALOG)throw new IllegalArgumentException("demasiadas skins");var out=new ArrayList<SkinEntry>();for(int i=0;i<n;i++)out.add(new SkinEntry(b.readUtf(48),b.readUtf(32),b.readBoolean(),b.readUtf(64),b.readBoolean()));return new SkinCatalog(out);}
+            public void encode(RegistryFriendlyByteBuf b,SkinCatalog v){b.writeVarInt(v.list.size());for(var e:v.list){b.writeUtf(e.id,48);b.writeUtf(e.name,32);b.writeBoolean(e.slim);b.writeUtf(e.sha,64);b.writeBoolean(e.approved);}}
+        };
+        public Type<SkinCatalog> type(){return TYPE;}
+    }
+    /** El PNG de una skin (máximo 64 KB; el servidor lo comprueba también al recibirlo). */
+    public record SkinData(String id,String sha,byte[] data) implements CustomPacketPayload {
+        public static final Type<SkinData> TYPE=new Type<>(ResourceLocation.fromNamespaceAndPath("zianmanager","skin_data"));
+        public static final StreamCodec<RegistryFriendlyByteBuf,SkinData> CODEC=new StreamCodec<>(){
+            public SkinData decode(RegistryFriendlyByteBuf b){return new SkinData(b.readUtf(48),b.readUtf(64),b.readByteArray(com.ianblk.zianmanager.skin.SkinValidator.MAX_BYTES));}
+            public void encode(RegistryFriendlyByteBuf b,SkinData v){b.writeUtf(v.id,48);b.writeUtf(v.sha,64);b.writeByteArray(v.data);}
+        };
+        public Type<SkinData> type(){return TYPE;}
+    }
+    public record SkinRequest(String id,String sha) implements CustomPacketPayload {
+        public static final Type<SkinRequest> TYPE=new Type<>(ResourceLocation.fromNamespaceAndPath("zianmanager","skin_request"));
+        public static final StreamCodec<RegistryFriendlyByteBuf,SkinRequest> CODEC=new StreamCodec<>(){
+            public SkinRequest decode(RegistryFriendlyByteBuf b){return new SkinRequest(b.readUtf(48),b.readUtf(64));}
+            public void encode(RegistryFriendlyByteBuf b,SkinRequest v){b.writeUtf(v.id,48);b.writeUtf(v.sha,64);}
+        };
+        public Type<SkinRequest> type(){return TYPE;}
+    }
+    /** Subida por archivo de un OP: el servidor comprueba permiso, tamaño y contenido. */
+    public record SkinUpload(String name,boolean slim,byte[] data) implements CustomPacketPayload {
+        public static final Type<SkinUpload> TYPE=new Type<>(ResourceLocation.fromNamespaceAndPath("zianmanager","skin_upload"));
+        public static final StreamCodec<RegistryFriendlyByteBuf,SkinUpload> CODEC=new StreamCodec<>(){
+            public SkinUpload decode(RegistryFriendlyByteBuf b){return new SkinUpload(b.readUtf(32),b.readBoolean(),b.readByteArray(com.ianblk.zianmanager.skin.SkinValidator.MAX_BYTES));}
+            public void encode(RegistryFriendlyByteBuf b,SkinUpload v){b.writeUtf(v.name,32);b.writeBoolean(v.slim);b.writeByteArray(v.data);}
+        };
+        public Type<SkinUpload> type(){return TYPE;}
+    }
+    public static void sendSkinCatalog(ServerPlayer player,List<SkinEntry> list){if(player.connection.hasChannel(SkinCatalog.TYPE))PacketDistributor.sendToPlayer(player,new SkinCatalog(list));}
+    public static void sendSkinData(ServerPlayer player,String id,String sha,byte[] data){if(player.connection.hasChannel(SkinData.TYPE))PacketDistributor.sendToPlayer(player,new SkinData(id,sha,data));}
     /** Si el cliente no tiene el canal, no se envía y no falla. */
     public static void sendNicks(ServerPlayer player,Map<UUID,String> map){if(player.connection.hasChannel(Nicks.TYPE))PacketDistributor.sendToPlayer(player,new Nicks(map));}
     public static void sendTimer(ServerPlayer player,Timer data){PacketDistributor.sendToPlayer(player,data);}
@@ -60,6 +98,10 @@ public final class ManagerNetwork {
         channel.playToServer(Action.TYPE,Action.CODEC,(v,c)->c.enqueueWork(()->{if(c.player() instanceof ServerPlayer player){if(NpcTrading.handles(player,v.token))NpcTrading.get().action(player,v);else if(PersonalRewards.handles(player,v.token))PersonalRewards.claim(player,v.token,v.operation,v.json);else ManagerRuntime.get().action(player,v);}}));
         channel.playToClient(Timer.TYPE,Timer.CODEC,(v,c)->c.enqueueWork(()->com.ianblk.zianmanager.client.DungeonTimerHud.accept(v)));
         channel.playToClient(Nicks.TYPE,Nicks.CODEC,(v,c)->c.enqueueWork(()->com.ianblk.zianmanager.client.NickClient.accept(v.map())));
+        channel.playToServer(SkinRequest.TYPE,SkinRequest.CODEC,(v,c)->c.enqueueWork(()->{if(c.player() instanceof ServerPlayer player)SkinRuntime.request(player,v.id,v.sha);}));
+        channel.playToServer(SkinUpload.TYPE,SkinUpload.CODEC,(v,c)->c.enqueueWork(()->{if(c.player() instanceof ServerPlayer player)SkinRuntime.upload(player,v);}));
+        channel.playToClient(SkinCatalog.TYPE,SkinCatalog.CODEC,(v,c)->c.enqueueWork(()->com.ianblk.zianmanager.client.SkinClient.catalog(v.list())));
+        channel.playToClient(SkinData.TYPE,SkinData.CODEC,(v,c)->c.enqueueWork(()->com.ianblk.zianmanager.client.SkinClient.data(v.id(),v.sha(),v.data())));
         channel.playToClient(View.TYPE,View.CODEC,(v,c)->c.enqueueWork(()->com.ianblk.zianmanager.client.ManagerClient.accept(v.json)));
     });}
     public static void send(ServerPlayer player,String json){PacketDistributor.sendToPlayer(player,new View(json));}

@@ -52,6 +52,8 @@ public final class NpcSkins {
         new Skin("sol_ambar","Sol del Ámbar",true),
         new Skin("magnus_cobre","Magnus de Cobre",true)
     );
+    /** Forma del id de una skin subida por un OP (las aprobadas se comprueban aparte); solo valida el formato para no romper datos guardados. */
+    public static boolean isCustomId(String id){return id!=null && id.matches("custom_[a-z0-9_]{1,40}");}
     public static List<String> ids(){return ALL.stream().map(Skin::id).toList();}
     public static Skin get(String id){return ALL.stream().filter(s->s.id().equals(id)).findFirst().orElse(ALL.getFirst());}
     public static String label(String id){return get(id).name();}

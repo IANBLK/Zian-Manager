@@ -31,19 +31,25 @@ public final class StreamerScreen extends QuestScreenBase{
   button(left+12,top+240,half,Ui.t("Deshacer último"),Ui.t("Deshace el último cambio de la configuración del streamer. Pulsa dos veces en 30 segundos para confirmar."),()->send("undo",""));
   button(left+18+half,top+240,half,Ui.t("Volver"),Ui.t("Vuelve al panel principal."),this::onClose);
  }
+ /** Una línea que, si no cabe, acaba en "…" y se ve entera en el globo al pasar el ratón. */
+ private void line(GuiGraphics g,int mx,int my,String text,int y,int color){
+  int max=w-24;if(font.width(text)<=max){g.drawString(font,text,left+12,y,color);return;}
+  g.drawString(font,font.plainSubstrByWidth(text,max-font.width("…"))+"…",left+12,y,color);
+  if(mx>=left+12&&mx<left+12+max&&my>=y&&my<y+font.lineHeight)queueTooltip(font.getSplitter().splitLines(text,Math.min(max,240),net.minecraft.network.chat.Style.EMPTY).stream().map(l->(Component)Component.literal(l.getString())).toList());
+ }
  @Override public void onClose(){PacketDistributor.sendToServer(new ManagerNetwork.Request("root",""));}
  @Override protected void renderCanvas(GuiGraphics g,int mx,int my,float dt){panel(g,left,top,w,h);
   g.drawString(font,font.plainSubstrByWidth(Ui.t("Premios por ver los directos de los canales vigilados."),w-24),left+12,top+30,0xFFAAAAAA);
   String state=switch(data.get("state").getAsString()){case "CONNECTED"->Ui.t("conectada");case "CONNECTING"->Ui.t("conectando");case "ERROR"->Ui.t("con error");default->Ui.t("apagada");};
   boolean error=data.get("state").getAsString().equals("ERROR");String detail=data.get("detail").getAsString();
   var reason=new java.util.ArrayList<Object>();data.getAsJsonArray("detailArgs").forEach(a->reason.add(a.getAsString()));
-  g.drawString(font,font.plainSubstrByWidth(Ui.t("Conexión con Twitch: %s",state)+(detail.isEmpty()?"":" · "+Component.translatable(detail,reason.toArray()).getString()),w-24),left+12,top+48,error?0xFFFF7777:0xFF8FE88F);
+  line(g,mx,my,Ui.t("Conexión con Twitch: %s",state)+(detail.isEmpty()?"":" · "+Component.translatable(detail,reason.toArray()).getString()),top+48,error?0xFFFF7777:0xFF8FE88F);
   g.drawString(font,Ui.t("Intervalo (minutos)"),left+12,top+94,0xFFDDDDDD);
   g.drawString(font,Ui.t("Probabilidad del drop (porcentaje)"),left+12,top+118,0xFFDDDDDD);
   String live=data.get("live").getAsString();
   g.drawString(font,font.plainSubstrByWidth(Ui.t("Canal principal: %s · canales vigilados: %s · vinculados: %s",data.get("channel").getAsString(),data.get("channels").getAsInt(),data.get("links").getAsInt()),w-24),left+12,top+190,0xFFAAAAAA);
   g.drawString(font,font.plainSubstrByWidth(live.isEmpty()?Ui.t("Ningún canal en directo."):Ui.t("En directo: %s",live),w-24),left+12,top+202,live.isEmpty()?0xFFAAAAAA:0xFFD9A6FF);
-  if(data.get("redemptionsMissing").getAsBoolean())g.drawString(font,font.plainSubstrByWidth(Ui.t("Puntos del canal apagados: falta twitch-broadcaster.json o su permiso channel:read:redemptions."),w-24),left+12,top+214,0xFFF7E2AC);
+  if(data.get("redemptionsMissing").getAsBoolean())line(g,mx,my,Ui.t("Puntos del canal apagados: falta twitch-broadcaster.json o su permiso channel:read:redemptions."),top+214,0xFFF7E2AC);
   NickNotice.draw(g,font,data,left+12,top+266,w-24);
   renderWidgets(g,mx,my,dt);
  }

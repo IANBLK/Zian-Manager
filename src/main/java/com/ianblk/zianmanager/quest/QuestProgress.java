@@ -43,8 +43,9 @@ public final class QuestProgress{
    for(var e:all.entrySet())moved.put(UUID.fromString(e.getKey()),parsePlayer(e.getValue().getAsJsonObject()));
    for(var e:moved.entrySet()){if(players.containsKey(e.getKey())||bad.containsKey(e.getKey()))continue;AtomicJson.writeEncoded(file(e.getKey()),toJson(e.getValue()));players.put(e.getKey(),e.getValue());}
    StorageFiles.move(legacy,legacy.resolveSibling(legacy.getFileName()+".migrated"),StandardCopyOption.REPLACE_EXISTING);
-   NickLog.error.accept("[ZIAN-AUDIT] module=misiones op=migrate-progress result=DONE players="+moved.size());
-  }catch(IOException|RuntimeException error){NickLog.error.accept("[ZIAN-AUDIT] module=misiones op=migrate-progress result=SKIPPED reason="+error+"; el archivo anterior se conserva");}
+   NickLog.warn.accept("[ZIAN-AUDIT] module=misiones op=migrate-progress result=DONE players="+moved.size());
+  }catch(NickException error){blocked=error.problem();NickLog.error.accept("[ZIAN-AUDIT] module=misiones op=migrate-progress result=BLOCKED reason="+error.getMessage()+"; el archivo anterior se conserva");}
+  catch(IOException|RuntimeException error){blocked=NickProblem.of("zianmanager.nick.err.file_corrupt",CORRUPT,legacy.getFileName().toString());NickLog.error.accept("[ZIAN-AUDIT] module=misiones op=migrate-progress result=BLOCKED reason="+error+"; el archivo anterior se conserva");}
  }
  private Path file(UUID id){return dir.resolve(id+".json");}
  static Player parsePlayer(JsonObject o){

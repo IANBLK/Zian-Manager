@@ -192,6 +192,19 @@ class QuestPlayTest {
         assertEquals(1, new QuestProgress(dir.resolve("data/quest_progress"), legacy).get(me).active().get("q").step());
     }
 
+    @Test void damagedOrFutureLegacyFileBlocksProgressAndIsKept() throws Exception {
+        Files.createDirectories(dir.resolve("data"));
+        for (var content : new String[] {"{no es json", "{\"version\":99,\"players\":{}}"}) {
+            var legacy = dir.resolve("data/quest_progress.json");
+            Files.writeString(legacy, content);
+            var progress = new QuestProgress(dir.resolve("data/quest_progress"), legacy);
+            assertNotNull(progress.blocked());
+            assertNotNull(progress.blocked(me));
+            assertEquals(content, Files.readString(legacy));
+            assertFalse(Files.exists(dir.resolve("data/quest_progress.json.migrated")));
+        }
+    }
+
     @Test void removedStepsMoveThePlayerToTheLastExistingOne() throws Exception {
         var long3 = new Quest("q", "Misión", "a", List.of(new Quest.Step("a", "", List.of()), new Quest.Step("b", "", List.of()), new Quest.Step("c", "", List.of())), List.of(), false, 0);
         var p = play(long3);

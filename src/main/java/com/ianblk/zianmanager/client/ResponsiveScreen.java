@@ -97,6 +97,8 @@ public abstract class ResponsiveScreen extends Screen {
   /** 1.21.1: enableScissor ignora la pose escalada; esta caja recorta con el scissor del lienzo. */
   protected final net.minecraft.client.gui.components.MultiLineEditBox scaledEditBox(net.minecraft.client.gui.Font f,int x,int y,int bw,int bh,Component hint,Component msg){
     return new net.minecraft.client.gui.components.MultiLineEditBox(f,x,y,bw,bh,hint,msg){
+      /* El sprite de 9 porciones deja una raya vertical con el lienzo escalado: se dibuja el borde a mano. */
+      @Override protected void renderBorder(GuiGraphics g,int x,int y,int bw,int bh){g.fill(x,y,x+bw,y+bh,isFocused()?0xFFFFFFFF:0xFFA0A0A0);g.fill(x+1,y+1,x+bw-1,y+bh-1,0xFF000000);}
       @Override public void renderWidget(GuiGraphics g,int mx,int my,float pt){if(!visible)return;renderBackground(g);canvasScissor(g,getX()+1,getY()+1,getX()+width-1,getY()+height-1);g.pose().pushPose();g.pose().translate(0.0,-scrollAmount(),0.0);renderContents(g,mx,my,pt);g.pose().popPose();g.disableScissor();renderDecorations(g);}
     };
   }

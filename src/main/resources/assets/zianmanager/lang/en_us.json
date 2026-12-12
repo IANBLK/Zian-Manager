@@ -1021,6 +1021,7 @@
   "zianmanager.skin.cmd.model_slim": "slim",
   "zianmanager.skin.cmd.model_normal": "normal",
   "zianmanager.quest.play.too_many": "You already have %s quests in progress, which is the maximum. Finish one before starting another.",
+  "zianmanager.quest.play.too_many_one": "You already have 1 quest in progress, which is the maximum. Finish it before starting another.",
   "zianmanager.quest.play.cancelled": "The quest %s no longer exists and has been cancelled. There is no reward.",
   "zianmanager.quest.play.reward_failed_admin": "Pending reward: the command \"%s\" of quest %s failed for %s. It is not retried; check it (it is in the log).",
   "zianmanager.quest.err.max_active": "The maximum of active quests must be between 1 and 50 (default 10).",

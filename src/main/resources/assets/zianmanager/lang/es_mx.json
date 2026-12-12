@@ -1021,6 +1021,7 @@
   "zianmanager.skin.cmd.model_slim": "slim",
   "zianmanager.skin.cmd.model_normal": "normal",
   "zianmanager.quest.play.too_many": "Ya tienes %s misiones en marcha, que es el máximo. Termina alguna antes de empezar otra.",
+  "zianmanager.quest.play.too_many_one": "Ya tienes 1 misión en marcha, que es el máximo. Termínala antes de empezar otra.",
   "zianmanager.quest.play.cancelled": "La misión %s ya no existe y se ha cancelado. No hay recompensa.",
   "zianmanager.quest.play.reward_failed_admin": "Recompensa pendiente: el comando «%s» de la misión %s falló para %s. No se reintenta; revísalo (queda en el registro).",
   "zianmanager.quest.err.max_active": "El máximo de misiones activas debe estar entre 1 y 50 (por defecto 10).",

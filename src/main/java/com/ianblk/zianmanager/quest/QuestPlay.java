@@ -40,7 +40,7 @@ public final class QuestPlay{
   if(progress.blocked(player)!=null)return new Result(progress.blocked(player),null);
   if(!q.startNpc().equals(npc))return fail("zianmanager.quest.play.wrong_npc","Esta misión no empieza con este personaje.");
   if(!canStart(q,player,now))return fail("zianmanager.quest.play.cannot_start","No puedes empezar esta misión ahora: ya la tienes en marcha, ya la completaste o aún no puedes repetirla.");
-  int max=maxActive.getAsInt();if(progress.get(player).active().size()>=max)return fail("zianmanager.quest.play.too_many","Ya tienes %s misiones en marcha, que es el máximo. Termina alguna antes de empezar otra.",QuestRules.n(max));
+  int max=maxActive.getAsInt();if(progress.get(player).active().size()>=max)return max==1?fail("zianmanager.quest.play.too_many_one","Ya tienes 1 misión en marcha, que es el máximo. Termínala antes de empezar otra."):fail("zianmanager.quest.play.too_many","Ya tienes %s misiones en marcha, que es el máximo. Termina alguna antes de empezar otra.",QuestRules.n(max));
   try{progress.update(player,p->{var a=new HashMap<>(p.active());a.put(q.id(),new QuestProgress.Active(0,now));return new QuestProgress.Player(a,p.done());});}
   catch(NickException error){return new Result(error.problem(),null);}
   return new Result(null,null);

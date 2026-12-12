@@ -72,6 +72,7 @@ final class QuestAdmin{
    for(int i=page*PAGE;i<Math.min(rows.size(),(page+1)*PAGE);i++){var q=rows.get(i);var o=new JsonObject();o.addProperty("id",q.id());o.addProperty("name",q.name());o.addProperty("steps",q.steps().size());o.addProperty("repeatable",q.repeatable());o.addProperty("npc",npcName(q.startNpc()));list.add(o);}
    out.addProperty("page",page);out.addProperty("pages",pages);out.addProperty("total",rows.size());out.addProperty("maxActive",s.settings().maxActive());out.addProperty("maxDefault",QuestSettings.DEFAULT_MAX_ACTIVE);
    if(problem==null&&s.store().blocked()!=null){problem=s.store().blocked();kind='e';}
+   if(problem==null&&s.settings().blocked()!=null){problem=s.settings().blocked();kind='e';}
   }else if(type.equals("quest")){
    var existing=id.isEmpty()?null:s.store().get(id);
    JsonObject quest;

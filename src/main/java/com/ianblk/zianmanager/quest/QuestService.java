@@ -9,10 +9,13 @@ import java.util.function.Predicate;
 public final class QuestService{
  /** Qué NPC y objetos existen hoy (lo aporta el mod). */
  public record Env(Predicate<String> npcExists,Predicate<String> itemExists){}
+ private volatile Predicate<String> otherUse=c->false;
  private final QuestStore store;private final CommandList commands;private final QuestSettings settings;private final NickHistory history;
  public QuestService(Path questsFile,Path commandsFile,Path backups,Path log,LongSupplier clock){
   store=new QuestStore(questsFile);commands=new CommandList(commandsFile);settings=new QuestSettings(questsFile.resolveSibling(QuestSettings.NAME));history=new NickHistory(backups,log,clock,"misiones");
  }
+ /** Otro módulo que también ejecuta comandos de la lista blanca (el streamer): no se podrán quitar mientras los use. */
+ public void extraUsers(Predicate<String> uses){otherUse=uses;}
  public QuestStore store(){return store;}
  public CommandList commands(){return commands;}
  public QuestSettings settings(){return settings;}
@@ -47,7 +50,7 @@ public final class QuestService{
   change(actor,QuestSettings.NAME,settings.toJson(),"máximo de misiones activas por jugador: "+n,()->settings.set(n));
  }
  /** Ids de las misiones que usan ese comando. */
- public List<String> usedBy(String command){return store.all().values().stream().filter(q->q.commands().contains(command)).map(Quest::id).sorted().toList();}
+ public List<String> usedBy(String command){var out=new ArrayList<>(store.all().values().stream().filter(q->q.commands().contains(command)).map(Quest::id).sorted().toList());if(otherUse.test(command))out.add("streamer");return out;}
  public void removeCommand(NickService.Actor actor,String command,boolean op4)throws NickException{
   if(!op4)throw needOp4();commands.requireWritable();
   var used=usedBy(command);if(!used.isEmpty())throw error("zianmanager.quest.err.cmd_in_use","No se puede quitar: lo usan las misiones %s. Quita antes esa recompensa.",String.join(", ",used));
@@ -63,6 +66,7 @@ public final class QuestService{
   else if(b.name().equals(CommandList.NAME)){
    if(!op4)throw needOp4();commands.requireWritable();var next=commands.parseBackup(b.content());
    for(var q:store.all().values())for(var c:q.commands())if(!next.contains(c))throw error("zianmanager.quest.err.cmd_in_use","No se puede quitar: lo usan las misiones %s. Quita antes esa recompensa.",q.id());
+   for(var c:commands.commands())if(!next.contains(c)&&otherUse.test(c))throw error("zianmanager.quest.err.cmd_in_use","No se puede quitar: lo usan las misiones %s. Quita antes esa recompensa.","streamer");
    commands.replace(next);
   }else{
    store.requireWritable();var next=store.parseBackup(b.content());var wanted=new TreeSet<String>();var current=new TreeSet<String>();

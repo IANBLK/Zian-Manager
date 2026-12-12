@@ -28,7 +28,7 @@ Criterio de Claude (Ian deja estas decisiones a su criterio):
 - [x] 1. Modelo sin Minecraft (`streamer/`): configuración versionada con validación, vínculos y códigos, contador de tiempo, cola de drops por jugador, sorteo con pesos. Pruebas.
 - [x] 1b. Ampliación del modelo (ver más abajo): varios canales vigilados, canjes de puntos, probabilidad, premios fijos y sorteo. Pruebas.
 - [x] 2. `StreamPlatform` + `TwitchPlatform` (Helix y EventSub WebSocket para varios canales y canjes, refresco de token, archivo de secretos). Falso para pruebas y smoke.
-- [ ] 3. Runtime: sondeo cada 60 s fuera del hilo principal, aviso de directo, visión nocturna del streamer, entrega al conectar y en el momento.
+- [x] 3. Runtime: sondeo cada 60 s fuera del hilo principal, aviso de directo, visión nocturna del streamer, entrega al conectar y en el momento.
 - [ ] 4. Comandos con `.requires` explícito (`zianmanager.streamer` para jugadores, `zianmanager.admin.streamer` para admin; comandos solo OP4 con el nodo de la lista blanca).
 - [ ] 5. GUI OP (ResponsiveScreen, ZianTheme): activar, intervalo, aviso, visión nocturna, lista de drops (ítem de la mano, comando elegido de la lista blanca), estado de la conexión.
 - [ ] 6. Idiomas es_es/en_us/es_mx (el es_es existente no cambia).

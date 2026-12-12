@@ -34,3 +34,19 @@ Decisiones (decisiones.md + respuestas de Ian del 11-12-2026):
 - Ids propios `custom_<nombre>`; `NpcSpec` solo valida el formato (no rompe datos si luego se rechaza); al guardar un NPC, una skin propia **nueva** debe estar aprobada. No se puede rechazar una skin que algún NPC usa. Rechazar borra el PNG y por eso no se puede deshacer (el deshacer lo avisa y descarta esa copia).
 - Reparto: catálogo (id, nombre, slim, hash, aprobada) al entrar y tras cada cambio (los OP de skins reciben también las pendientes); el cliente pide el PNG por id+hash, comprueba el hash, lo registra como textura dinámica (64x32 se pasa a 64x64) y lo guarda en `zianmanager-skin-cache/<hash>.png`. Mientras llega se usa `heraldo_real`.
 - Subida por archivo: carpeta `<juego>/zianmanager-skins/` (se crea sola). Por enlace: hilo aparte (2 hilos, cola de 8) y resultado aplicado en el hilo del servidor; el resultado llega al chat.
+
+## Decisiones de Ian del 11-12-2026 (nuevas)
+
+- **Pasos y misiones borradas:** si se quitan pasos, quien tenía ese progreso pasa al último paso que exista; si se borra la misión, su progreso activo se cancela sin premio y el jugador recibe aviso (al conectarse o al momento si está conectado).
+- **Entregas:** cuentan ítems del mismo tipo, pero no los que tengan nombre personalizado, encantamientos (ni libros encantados) o daño.
+- **Recompensa de comando fallida** (error o resultado <= 0): se trata como fallo, se avisa al jugador y a los admins conectados con `zianmanager.admin.quests`, queda en `[ZIAN-AUDIT]`. Sin reintento.
+- **Máximo de misiones activas por jugador:** 10 por defecto, editable en la GUI (pantalla Misiones, campo con ayuda) y guardado en `config/zianmanager/quest-settings.json` (versión 1, rango 1-50).
+- **Vista 2D de skins:** se queda como está.
+- **Caché de skins del cliente:** máximo 200 archivos en `zianmanager-skin-cache/`, se borran los más antiguos.
+
+## Cambios por la revisión de Opus (11-12-2026)
+
+- Progreso en un archivo por jugador: `world/data/zianmanager/quest_progress/<uuid>.json` (versión 1). Un archivo dañado o de versión futura solo bloquea a ese jugador. El `quest_progress.json` único se lee una vez, se reparte y queda como `.migrated`.
+- `SkinStore`: caché en memoria de bytes verificados por id+sha, vaciada al escribir, reemplazar o borrar; las peticiones no leen disco.
+- `SkinValidator` falla cerrado: sin decodificador de imágenes (JRE sin `java.desktop`) rechaza la skin con mensaje claro.
+- **SSRF / DNS rebinding (pendiente, atajo documentado):** `HttpClient` no permite fijar la IP validada por `HostGuard` manteniendo Host y SNI, así que hay una ventana de rebinding entre la comprobación y la conexión. Queda como `shortcut:` en `SkinFetch`; solo un OP con `admin.skins` pega enlaces. Si hace falta cerrarla: `SSLSocket` sobre la IP validada.

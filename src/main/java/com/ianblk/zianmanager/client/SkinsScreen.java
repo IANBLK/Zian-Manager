@@ -47,8 +47,9 @@ public final class SkinsScreen extends QuestScreenBase{
    String id=current.get("id").getAsString();boolean slim=current.get("slim").getAsBoolean();
    var tex=SkinClient.texture(id);
    SkinFigure.draw(g,tex,x0+(cw-48)/2,top+46,3,slim);
-   g.drawCenteredString(font,font.plainSubstrByWidth(SkinClient.ready(id)?current.get("name").getAsString():Ui.t("Cargando…"),cw),x0+cw/2,top+146,0xFFF2C14E);
-   g.drawCenteredString(font,font.plainSubstrByWidth(Ui.t("Subida por %s · usada en %s NPC",current.get("by").getAsString(),number(current.get("used").getAsInt())),cw),x0+cw/2,top+158,0xFFAAAAAA);
+   g.drawCenteredString(font,fit(SkinClient.ready(id)?current.get("name").getAsString():Ui.t("Cargando…"),cw),x0+cw/2,top+146,0xFFF2C14E);
+   g.drawCenteredString(font,fit(Ui.t("Subida por %s",current.get("by").getAsString()),cw),x0+cw/2,top+158,0xFFAAAAAA);
+   g.drawCenteredString(font,fit(Ui.t("Usada en %s NPC",number(current.get("used").getAsInt())),cw),x0+cw/2,top+170,0xFFAAAAAA);
   }else g.drawCenteredString(font,font.plainSubstrByWidth(Ui.t("Aún no hay skins propias. Sube una."),cw),x0+cw/2,top+90,0xFFAAAAAA);
   g.drawString(font,font.plainSubstrByWidth(Ui.t("Página %s de %s · skins: %s · pendientes: %s",data.get("page").getAsInt()+1,data.get("pages").getAsInt(),number(data.get("total").getAsInt()),number(data.get("pendingTotal").getAsInt())),w-24),left+12,top+248,0xFFAAAAAA);
   NickNotice.draw(g,font,data,left+12,top+264,w-24);

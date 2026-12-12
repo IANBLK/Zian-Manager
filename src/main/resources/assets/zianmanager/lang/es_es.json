@@ -1025,5 +1025,13 @@
   "zianmanager.quest.play.reward_failed_admin": "Recompensa pendiente: el comando «%s» de la misión %s falló para %s. No se reintenta; revísalo (queda en el registro).",
   "zianmanager.quest.err.max_active": "El máximo de misiones activas debe estar entre 1 y 50 (por defecto 10).",
   "zianmanager.quest.cmd.max_active": "Máximo de misiones activas por jugador: %s.",
-  "zianmanager.skin.err.no_decoder": "Este servidor no puede leer imágenes (falta el módulo java.desktop del Java), así que no puede validar skins. Avisa a quien administra el servidor."
+  "zianmanager.skin.err.no_decoder": "Este servidor no puede leer imágenes (falta el módulo java.desktop del Java), así que no puede validar skins. Avisa a quien administra el servidor.",
+  "zianmanager.ui.quest.1_paso": "1 paso",
+  "zianmanager.ui.quest.1_entrega": "1 entrega",
+  "zianmanager.ui.quest.pagina_s_de_s_1_mision": "Página %s de %s · 1 misión",
+  "zianmanager.ui.quest.max_activas": "Máx. activas",
+  "zianmanager.ui.quest.maximo_de_misiones_activas_por_j": "Máximo de misiones activas por jugador, de 1 a 50 (por defecto 10). Escribe el número y pulsa OK.",
+  "zianmanager.ui.quest.guarda_el_maximo_de_misiones_act": "Guarda el máximo de misiones activas por jugador.",
+  "zianmanager.ui.skin.subida_por_s": "Subida por %s",
+  "zianmanager.ui.skin.usada_en_s_npc": "Usada en %s NPC"
 }

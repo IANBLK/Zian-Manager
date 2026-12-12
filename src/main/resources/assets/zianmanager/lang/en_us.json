@@ -1025,5 +1025,13 @@
   "zianmanager.quest.play.reward_failed_admin": "Pending reward: the command \"%s\" of quest %s failed for %s. It is not retried; check it (it is in the log).",
   "zianmanager.quest.err.max_active": "The maximum of active quests must be between 1 and 50 (default 10).",
   "zianmanager.quest.cmd.max_active": "Maximum active quests per player: %s.",
-  "zianmanager.skin.err.no_decoder": "This server cannot read images (the Java java.desktop module is missing), so it cannot validate skins. Tell whoever runs the server."
+  "zianmanager.skin.err.no_decoder": "This server cannot read images (the Java java.desktop module is missing), so it cannot validate skins. Tell whoever runs the server.",
+  "zianmanager.ui.quest.1_paso": "1 step",
+  "zianmanager.ui.quest.1_entrega": "1 delivery",
+  "zianmanager.ui.quest.pagina_s_de_s_1_mision": "Page %s of %s · 1 quest",
+  "zianmanager.ui.quest.max_activas": "Max active",
+  "zianmanager.ui.quest.maximo_de_misiones_activas_por_j": "Maximum active quests per player, from 1 to 50 (default 10). Type the number and press OK.",
+  "zianmanager.ui.quest.guarda_el_maximo_de_misiones_act": "Saves the maximum of active quests per player.",
+  "zianmanager.ui.skin.subida_por_s": "Uploaded by %s",
+  "zianmanager.ui.skin.usada_en_s_npc": "Used on %s NPC"
 }

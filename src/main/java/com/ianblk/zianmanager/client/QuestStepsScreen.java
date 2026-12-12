@@ -13,7 +13,9 @@ final class QuestStepsScreen extends QuestScreenBase{
  @Override protected void init(){layout();var steps=quest.getAsJsonArray("steps");int pages=Math.max(1,(steps.size()+PER-1)/PER);page=Math.min(page,pages-1);
   for(int i=page*PER;i<Math.min(steps.size(),(page+1)*PER);i++){int index=i;var s=steps.get(i).getAsJsonObject();int deliveries=s.getAsJsonArray("deliveries").size();
    String name=npcName(s.get("npc").getAsString());int cut=name.indexOf(" · ");
-   button(left+12,top+46+(i-page*PER)*24,w-24,(i+1)+". "+(cut<0?name:name.substring(0,cut))+(deliveries>0?" · "+Ui.t("%s entregas",deliveries):"")+" · "+s.get("text").getAsString().replace('\n',' '),Ui.t("Pulsa para editar este paso: NPC, texto y entregas."),()->minecraft.setScreen(new QuestStepScreen(this,quest,index,npcs)));}
+   String full=(i+1)+". "+(cut<0?name:name.substring(0,cut))+(deliveries>0?" · "+(deliveries==1?Ui.t("1 entrega"):Ui.t("%s entregas",deliveries)):"")+" · "+s.get("text").getAsString().replace('\n',' ');String help=Ui.t("Pulsa para editar este paso: NPC, texto y entregas.");
+   var row=button(left+12,top+46+(i-page*PER)*24,w-24,fit(full,w-24-12),help,()->minecraft.setScreen(new QuestStepScreen(this,quest,index,npcs)));
+   if(!fit(full,w-24-12).equals(full))NickScreen.tip(row,full+"\n"+help);}
   button(left+12,top+216,30,"<",Ui.t("Página anterior."),()->{page--;rebuildWidgets();}).active=page>0;
   button(left+46,top+216,30,">",Ui.t("Página siguiente."),()->{page++;rebuildWidgets();}).active=page+1<pages;
   button(left+80,top+216,w-80-12-((w-24)/3)-6,Ui.t("Añadir paso"),Ui.t("Añade un paso al final (máximo 16). Luego elige su NPC."),()->{var s=new JsonObject();s.addProperty("npc","");s.addProperty("text","");s.add("deliveries",new JsonArray());steps.add(s);page=(steps.size()-1)/PER;rebuildWidgets();}).active=steps.size()<16;

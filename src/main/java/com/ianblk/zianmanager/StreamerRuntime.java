@@ -4,7 +4,9 @@ import com.ianblk.zianmanager.permission.ManagerPermissions;
 import com.ianblk.zianmanager.streamer.*;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.network.chat.ClickEvent;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.HoverEvent;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
@@ -98,7 +100,7 @@ public final class StreamerRuntime{
  static void apply(StreamerModel.Sample sample,Set<String> forbidden,boolean redemptionsMissing,String bot){
   var m=model;var s=server;if(m==null||s==null)return;
   var out=m.onPoll(sample,PLATFORM,System.currentTimeMillis());var cfg=m.config();
-  if(cfg.announce())for(var channel:out.wentLive())s.getPlayerList().broadcastSystemMessage(Messages.format(Component.translatableWithFallback("zianmanager.streamer.live_announce","¡%s está en directo en Twitch! https://twitch.tv/%s",channel,channel).withStyle(ChatFormatting.LIGHT_PURPLE)),false);
+  if(cfg.announce())for(var channel:out.wentLive())s.getPlayerList().broadcastSystemMessage(liveAnnounce(channel,cfg),false);
   for(var channel:out.wentLive())ZianManager.LOGGER.info("[ZIAN-AUDIT] module=streamer op=live channel={} result=DONE",channel);
   nightVision(m);
   /* todos los conectados con cola (no solo los recién premiados): así el resto de una cola de más de 20 sale en el siguiente sondeo, sin trabajo por tick */
@@ -123,6 +125,18 @@ public final class StreamerRuntime{
    redemptionWarned=true;ZianManager.LOGGER.warn("[ZIAN-AUDIT] module=streamer op=redemptions result=UNAVAILABLE reason=missing-scope");
    sayAdmins(Component.translatableWithFallback("zianmanager.streamer.warn.redemptions","Los puntos del canal están apagados: falta config/zianmanager/secrets/twitch-broadcaster.json o su token no tiene el permiso channel:read:redemptions (canal %s). El resto del modo streamer sigue funcionando.",cfg.channel()).withStyle(ChatFormatting.YELLOW));
   }
+ }
+ /** Aviso de directo: título, botón que abre el directo y, si hay premios, cada cuánto se ganan y un botón para vincularse. */
+ static Component liveAnnounce(String channel,StreamerConfig cfg){
+  String url="https://twitch.tv/"+channel;var bar=Component.literal("▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬").withStyle(ChatFormatting.DARK_PURPLE);
+  var out=Component.empty().append(bar).append("\n")
+   .append(Component.translatableWithFallback("zianmanager.streamer.live.title","● EN DIRECTO").withStyle(ChatFormatting.RED,ChatFormatting.BOLD)).append(" ")
+   .append(Component.translatableWithFallback("zianmanager.streamer.live.line","%s está en directo en Twitch",Component.literal(channel).withStyle(ChatFormatting.WHITE,ChatFormatting.BOLD)).withStyle(ChatFormatting.LIGHT_PURPLE)).append("\n")
+   .append(Component.translatableWithFallback("zianmanager.streamer.live.watch","[▶ Ver el directo]").withStyle(st->st.withColor(ChatFormatting.AQUA).withUnderlined(true).withClickEvent(new ClickEvent(ClickEvent.Action.OPEN_URL,url)).withHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT,Component.translatableWithFallback("zianmanager.streamer.live.watch_hover","Abrir %s",url)))));
+  if(!cfg.drops().isEmpty()||!cfg.fixed().isEmpty())out.append("\n")
+   .append(Component.translatableWithFallback("zianmanager.streamer.live.drops","Mira el directo y gana premios cada %s min.",""+cfg.intervalMinutes()).withStyle(ChatFormatting.GOLD)).append(" ")
+   .append(Component.translatableWithFallback("zianmanager.streamer.live.link","[Vincular cuenta]").withStyle(st->st.withColor(ChatFormatting.GREEN).withClickEvent(new ClickEvent(ClickEvent.Action.SUGGEST_COMMAND,"/zianmanager streamer vincular")).withHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT,Component.translatableWithFallback("zianmanager.streamer.live.link_hover","Pulsa para escribir /zianmanager streamer vincular y después pon el código en el chat de Twitch")))));
+  return out.append("\n").append(bar);
  }
  /** Visión nocturna infinita (sin partículas) para los streamers con el canal en directo; se quita solo la que puso este módulo. */
  private static boolean ours(MobEffectInstance e){return e!=null&&e.isInfiniteDuration()&&e.getAmplifier()==0&&e.isAmbient()&&!e.isVisible();}

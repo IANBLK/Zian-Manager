@@ -198,7 +198,18 @@ public final class TwitchPlatform implements StreamPlatform{
   void problem(String message){if(primary)set(State.ERROR,message);else{redemptions=false;NickLog.warn.accept("Zian Manager streamer: puntos del canal apagados: "+clean(message));}}
   void start(Loader loader){
    executor.scheduleWithFixedDelay(this::watchdog,5,5,TimeUnit.SECONDS);
-   executor.execute(()->{try{loader.load();}catch(IOException error){problem(error.getMessage());return;}connect(wsUrl,false);});
+   executor.execute(()->boot(loader,null));
+  }
+  /** Carga los secretos y abre el WebSocket; si faltan o están mal, reintenta con la misma espera creciente (así basta con poner el archivo, sin reiniciar). */
+  void boot(Loader loader,String lastProblem){
+   if(closed)return;
+   try{loader.load();}
+   catch(IOException error){
+    String message=error.getMessage();if(!Objects.equals(message,lastProblem))problem(message);
+    try{executor.schedule(()->boot(loader,message),Math.min(60,1L<<Math.min(attempt++,6)),TimeUnit.SECONDS);}catch(RejectedExecutionException ignored){}
+    return;
+   }
+   connect(wsUrl,false);
   }
   void connect(String url,boolean moving){
    if(closed)return;
@@ -222,14 +233,24 @@ public final class TwitchPlatform implements StreamPlatform{
   void lost(WebSocket w){if(closed||ws!=w)return;ws=null;up=false;if(primary&&status.state()==State.CONNECTED)set(State.CONNECTING,"");reconnect();}
   void close(){var w=ws;ws=null;up=false;if(w!=null)w.abort();}
  }
+ private volatile long lastUnreadable;
  private final class Handler implements WebSocket.Listener{
   private final Socket socket;private final boolean moving;private final StringBuilder buffer=new StringBuilder();
   Handler(Socket socket,boolean moving){this.socket=socket;this.moving=moving;}
   @Override public void onOpen(WebSocket w){socket.lastMessage=System.currentTimeMillis();if(!moving&&socket.ws==null)socket.ws=w;w.request(1);}
   @Override public CompletionStage<?> onText(WebSocket w,CharSequence data,boolean last){
    buffer.append(data);
-   if(last){var text=buffer.toString();buffer.setLength(0);try{handle(w,JsonParser.parseString(text).getAsJsonObject());}catch(RuntimeException error){/* mensaje ilegible: se ignora */}}
+   if(last){
+    var text=buffer.toString();buffer.setLength(0);String type="?";
+    try{var message=JsonParser.parseString(text).getAsJsonObject();try{type=message.getAsJsonObject("metadata").get("message_type").getAsString();}catch(RuntimeException ignored){}handle(w,message);}
+    catch(RuntimeException error){unreadable(type,error);}
+   }
    w.request(1);return null;
+  }
+  /** Un mensaje ilegible se descarta, pero se avisa como mucho una vez por minuto: solo el tipo y la clase del error, nunca el contenido. */
+  private void unreadable(String type,RuntimeException error){
+   long now=System.currentTimeMillis();if(now-lastUnreadable<60_000)return;lastUnreadable=now;
+   NickLog.warn.accept("Zian Manager streamer: mensaje de EventSub ilegible descartado (tipo "+clean(type)+", "+error.getClass().getSimpleName()+")");
   }
   private void handle(WebSocket w,JsonObject message){
    socket.lastMessage=System.currentTimeMillis();
@@ -254,6 +275,6 @@ public final class TwitchPlatform implements StreamPlatform{
   @Override public void onError(WebSocket w,Throwable error){socket.lost(w);}
  }
  @Override public void close(){
-  closed=true;chat=null;redeem=null;var s=chatSocket;if(s!=null)s.close();var r=redemptionSocket;if(r!=null)r.close();executor.shutdownNow();bot.accessToken="";broadcaster.accessToken="";set(State.OFF,"");
+  closed=true;chat=null;redeem=null;var s=chatSocket;if(s!=null)s.close();var r=redemptionSocket;if(r!=null)r.close();executor.shutdownNow();http.shutdownNow();bot.accessToken="";broadcaster.accessToken="";set(State.OFF,"");
  }
 }

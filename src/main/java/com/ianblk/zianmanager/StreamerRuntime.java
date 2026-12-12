@@ -37,6 +37,7 @@ public final class StreamerRuntime{
   NeoForge.EVENT_BUS.addListener((ServerStartedEvent e)->start(e.getServer()));
   NeoForge.EVENT_BUS.addListener((ServerStoppingEvent e)->stop());
   NeoForge.EVENT_BUS.addListener((PlayerEvent.PlayerLoggedInEvent e)->{if(e.getEntity() instanceof ServerPlayer player)loggedIn(player);});
+  NeoForge.EVENT_BUS.addListener((PlayerEvent.PlayerLoggedOutEvent e)->StreamerAdmin.clearPending(e.getEntity().getUUID()));
  }
  /** Permiso de administración del modo streamer (zianmanager.admin.streamer). */
  static boolean admin(net.minecraft.commands.CommandSourceStack source){return ManagerPermissions.allows(source,PERMISSION,true);}
@@ -57,7 +58,7 @@ public final class StreamerRuntime{
   }catch(RuntimeException error){model=null;ZianManager.LOGGER.error("Zian Manager streamer unavailable; files preserved",error);}
  }
  private static void stop(){
-  stopPlatform();model=null;server=null;warned.clear();
+  stopPlatform();model=null;server=null;warned.clear();StreamerAdmin.clearPending();
  }
  private static void stopPlatform(){
   generation.incrementAndGet();var p=platform;platform=null;if(p!=null)p.close();var s=poller;poller=null;if(s!=null)s.shutdownNow();
@@ -66,7 +67,7 @@ public final class StreamerRuntime{
  static void reconfigure(){
   var m=model;if(m==null)return;stopPlatform();var cfg=m.config();lastError="";redemptionWarned=false;
   if(!cfg.enabled()){clearLive();return;}
-  var created=new TwitchPlatform(FMLPaths.CONFIGDIR.get().resolve("zianmanager/secrets/twitch.json"),cfg.channel());
+  var created=new TwitchPlatform(FMLPaths.CONFIGDIR.get().resolve("zianmanager/secrets"),cfg.channel());
   platform=created;int gen=generation.get();
   created.listen(msg->run(gen,()->onChat(msg)),red->run(gen,()->onRedeem(red)));
   var scheduler=Executors.newSingleThreadScheduledExecutor(r->{var t=new Thread(r,"zian-streamer-poll");t.setDaemon(true);return t;});poller=scheduler;
@@ -85,8 +86,8 @@ public final class StreamerRuntime{
     catch(StreamPlatform.Forbidden error){forbidden.add(c.login());}
     catch(java.io.IOException error){note(error.getMessage());}
    }
-   lastError="";var sample=new StreamerModel.Sample(live,chatters);boolean redemptionsMissing=!p.redemptionsAvailable();
-   run(gen,()->apply(sample,forbidden,redemptionsMissing));
+   lastError="";var sample=new StreamerModel.Sample(live,chatters);boolean redemptionsMissing=!p.redemptionsAvailable();String bot=p.account();
+   run(gen,()->apply(sample,forbidden,redemptionsMissing,bot));
   }catch(java.io.IOException error){note(error.getMessage());}
   catch(RuntimeException error){note(error.getClass().getSimpleName());}
  }
@@ -94,7 +95,7 @@ public final class StreamerRuntime{
  private static void say(ServerPlayer player,Component text){player.sendSystemMessage(Messages.format(text));}
  private static void sayAdmins(Component text){var s=server;if(s!=null)for(var admin:List.copyOf(s.getPlayerList().getPlayers()))if(admin(admin.createCommandSourceStack()))say(admin,text);}
  /** Hilo del servidor: aplica un sondeo. */
- static void apply(StreamerModel.Sample sample,Set<String> forbidden,boolean redemptionsMissing){
+ static void apply(StreamerModel.Sample sample,Set<String> forbidden,boolean redemptionsMissing,String bot){
   var m=model;var s=server;if(m==null||s==null)return;
   var out=m.onPoll(sample,PLATFORM,System.currentTimeMillis());var cfg=m.config();
   if(cfg.announce())for(var channel:out.wentLive())s.getPlayerList().broadcastSystemMessage(Messages.format(Component.translatableWithFallback("zianmanager.streamer.live_announce","¡%s está en directo en Twitch! https://twitch.tv/%s",channel,channel).withStyle(ChatFormatting.LIGHT_PURPLE)),false);
@@ -104,14 +105,14 @@ public final class StreamerRuntime{
   long now=System.currentTimeMillis();
   for(var channel:forbidden){
    var last=warned.get(channel);if(last!=null&&now-last<WARN_MS)continue;warned.put(channel,now);
-   String main=cfg.channel();ZianManager.LOGGER.warn("[ZIAN-AUDIT] module=streamer op=chatters channel={} result=REFUSED reason=not-moderator",channel);
+   String main=bot.isEmpty()?"ZianBot":bot;ZianManager.LOGGER.warn("[ZIAN-AUDIT] module=streamer op=chatters channel={} result=REFUSED reason=not-moderator",channel);
    sayAdmins(Component.translatableWithFallback("zianmanager.streamer.warn.not_moderator_admin","El canal %s no deja leer sus espectadores: su dueño debe hacer moderador a %s en Twitch. Se salta ese canal.",channel,main).withStyle(ChatFormatting.YELLOW));
    var owner=m.owner(PLATFORM,channel);var player=owner==null?null:s.getPlayerList().getPlayer(owner);
    if(player!=null&&!admin(player.createCommandSourceStack()))say(player,Component.translatableWithFallback("zianmanager.streamer.warn.not_moderator","No puedo leer los espectadores de tu canal. Haz moderador a %s en tu canal de Twitch (escribe /mod %s en tu chat). Hasta entonces se salta tu canal.",main,main).withStyle(ChatFormatting.YELLOW));
   }
   if(redemptionsMissing&&!cfg.redemptions().isEmpty()&&!redemptionWarned){
    redemptionWarned=true;ZianManager.LOGGER.warn("[ZIAN-AUDIT] module=streamer op=redemptions result=UNAVAILABLE reason=missing-scope");
-   sayAdmins(Component.translatableWithFallback("zianmanager.streamer.warn.redemptions","Faltan los canjes de puntos: el token de %s necesita el permiso channel:read:redemptions. El resto del modo streamer sigue funcionando.",cfg.channel()).withStyle(ChatFormatting.YELLOW));
+   sayAdmins(Component.translatableWithFallback("zianmanager.streamer.warn.redemptions","Los puntos del canal están apagados: falta config/zianmanager/secrets/twitch-broadcaster.json o su token no tiene el permiso channel:read:redemptions (canal %s). El resto del modo streamer sigue funcionando.",cfg.channel()).withStyle(ChatFormatting.YELLOW));
   }
  }
  /** Visión nocturna infinita (sin partículas) para los streamers con el canal en directo; se quita solo la que puso este módulo. */

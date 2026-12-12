@@ -24,7 +24,7 @@ class TwitchPlatformTest {
         server.createContext("/token", ex -> { seen.add("token " + new String(ex.getRequestBody().readAllBytes(), StandardCharsets.UTF_8)); reply(ex, 200, "{\"access_token\":\"AT-secret-1\",\"refresh_token\":\"RT-secret-2\",\"expires_in\":3600}"); });
         server.createContext("/helix/users", ex -> {
             var q = ex.getRequestURI().getQuery(); seen.add("users " + q + " " + ex.getRequestHeaders().getFirst("Authorization"));
-            reply(ex, 200, q == null ? "{\"data\":[{\"id\":\"7\",\"login\":\"zianblk\"}]}" : "{\"data\":[{\"id\":\"9\",\"login\":\"zianblk\"},{\"id\":\"10\",\"login\":\"otro\"}]}");
+            reply(ex, 200, q == null ? "{\"data\":[{\"id\":\"7\",\"login\":\"ZianBot\"}]}" : "{\"data\":[{\"id\":\"9\",\"login\":\"zianblk\"},{\"id\":\"10\",\"login\":\"otro\"}]}");
         });
         server.createContext("/helix/chatters", ex -> {
             var q = ex.getRequestURI().getQuery(); seen.add("chatters " + q);
@@ -41,9 +41,9 @@ class TwitchPlatformTest {
     }
     TwitchPlatform platform(Path secrets) {
         String base = "http://127.0.0.1:" + server.getAddress().getPort();
-        return new TwitchPlatform(secrets, "zianblk", base + "/helix", base + "/token", "ws://127.0.0.1:1/ws", HttpClient.newHttpClient());
+        return new TwitchPlatform(secrets, dir.resolve("sin-broadcaster.json"), "zianblk", base + "/helix", base + "/token", "ws://127.0.0.1:1/ws", HttpClient.newHttpClient());
     }
-    Path secrets(String json) throws Exception { var f = dir.resolve("secrets/twitch.json"); Files.createDirectories(f.getParent()); Files.writeString(f, json); return f; }
+    Path secrets(String json) throws Exception { var f = dir.resolve("secrets/twitch-bot.json"); Files.createDirectories(f.getParent()); Files.writeString(f, json); return f; }
 
     @Test void refreshesRewritesOnlyRefreshTokenPaginatesChattersAndQueriesLiveOnce() throws Exception {
         var f = secrets("{\"client_id\":\"cid-1234\",\"client_secret\":\"client-secret-x\",\"refresh_token\":\"RT-old-1234\",\"nota\":\"se conserva\"}");
@@ -66,6 +66,7 @@ class TwitchPlatformTest {
         var t = platform(secrets("{\"client_id\":\"cid-1234\",\"client_secret\":\"client-secret-x\",\"refresh_token\":\"RT-old-1234\"}"));
         assertThrows(StreamPlatform.Forbidden.class, () -> t.chatters(new StreamPlatform.Channel("10", "otro")));
         assertEquals(3, t.chatters(MAIN).size());
+        assertEquals("zianbot", t.account(), "el aviso nombra a la cuenta bot sacada de /users");
         assertNotEquals(StreamPlatform.State.ERROR, t.status().state(), "un 403 de un canal no marca error global");
     }
 

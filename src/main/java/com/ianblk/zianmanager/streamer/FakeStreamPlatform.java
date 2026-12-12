@@ -25,6 +25,7 @@ public final class FakeStreamPlatform implements StreamPlatform{
  @Override public void setChannels(List<Channel> next){channels=List.copyOf(next);}
  @Override public void listen(Consumer<ChatMessage> onMessage,Consumer<Redemption> onRedemption){chat=onMessage;redemption=onRedemption;}
  @Override public boolean redemptionsAvailable(){return redemptionsOk;}
+ @Override public String account(){return "zianbot";}
  @Override public Status status(){return new Status(closed?State.OFF:chat==null?State.CONNECTING:State.CONNECTED,"");}
  @Override public void close(){closed=true;chat=null;redemption=null;}
 }

@@ -30,6 +30,8 @@ public interface StreamPlatform extends AutoCloseable{
  void listen(Consumer<ChatMessage> onMessage,Consumer<Redemption> onRedemption);
  /** false si falta el permiso para leer los canjes de puntos (se avisa y se sigue sin ellos). */
  boolean redemptionsAvailable();
+ /** Nombre de la cuenta bot que lee el chat y los espectadores (la que los creadores hacen moderadora); vacío hasta que se conoce. */
+ String account();
  Status status();
  @Override void close();
 }

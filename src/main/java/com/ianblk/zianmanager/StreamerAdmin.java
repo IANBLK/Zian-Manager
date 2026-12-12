@@ -1,8 +1,12 @@
 package com.ianblk.zianmanager;
 import com.google.gson.*;
 import com.ianblk.zianmanager.nick.*;
+import com.ianblk.zianmanager.quest.CommandList;
 import com.ianblk.zianmanager.streamer.*;
+import com.ianblk.zianmanager.permission.ManagerPermissions;
+import net.minecraft.server.level.ServerPlayer;
 import java.util.*;
+import java.util.concurrent.ConcurrentHashMap;
 
 /** Operaciones de administración del modo streamer, comunes a los comandos y a la pantalla de la GUI. Cada acción vuelve a comprobar el permiso en el servidor y deja una línea [ZIAN-AUDIT]. */
 final class StreamerAdmin{
@@ -73,5 +77,55 @@ final class StreamerAdmin{
    if(before.enabled()!=change.getKey().enabled())StreamerRuntime.reconfigure();
    return op.equals("enabled")?(change.getKey().enabled()?done("zianmanager.streamer.cmd.enabled","Modo streamer activado."):done("zianmanager.streamer.cmd.disabled","Modo streamer desactivado.")):done("zianmanager.streamer.cmd.saved","Configuración del streamer guardada.");
   }catch(NickException error){audit(actor,op,"REJECTED",error.getMessage());return fail(error.problem());}
+ }
+ static final int PAGE=6;
+ private static final Map<UUID,NickRuntime.Outcome> pending=new ConcurrentHashMap<>();
+ static void clearPending(UUID id){pending.remove(id);}
+ static void clearPending(){pending.clear();}
+ private static void require(ServerPlayer player){if(!ManagerPermissions.allows(player.createCommandSourceStack(),"admin",true)||!StreamerRuntime.admin(player.createCommandSourceStack()))throw new TranslatableException("zianmanager.error.need_permission","Necesitas %s","zianmanager.admin.streamer");}
+ private static void drop(JsonArray list,String listName,StreamerConfig.Drop d,String title){
+  var o=new JsonObject();o.addProperty("id",d.id());o.addProperty("weight",d.weight());o.addProperty("kind",d.isCommand()?"command":"item");o.addProperty("item",d.item());o.addProperty("count",d.count());o.addProperty("command",d.command());o.addProperty("title",title);list.add(o);
+ }
+ /** Rellena la vista: streamer = resumen y ajustes; streamerlist: id = "lista|página" con lista drops, fixed o redemptions. */
+ static void fill(ServerPlayer player,String type,String id,JsonObject out,JsonArray list){
+  require(player);var m=StreamerRuntime.model();if(m==null)throw new IllegalArgumentException("El modo streamer no está disponible; revisa el registro del servidor.");
+  var notice=pending.remove(player.getUUID());NickProblem problem=null;char kind='o';
+  if(notice!=null){problem=notice.message();kind=notice.kind();}
+  var cfg=m.config();
+  if(type.equals("streamer")){
+   out.addProperty("enabled",cfg.enabled());out.addProperty("interval",cfg.intervalMinutes());out.addProperty("chance",cfg.dropChance());out.addProperty("announce",cfg.announce());out.addProperty("night",cfg.nightVision());out.addProperty("channel",cfg.channel());
+   out.addProperty("drops",cfg.drops().size());out.addProperty("fixed",cfg.fixed().size());out.addProperty("redemptions",cfg.redemptions().size());
+   out.addProperty("channels",m.channels(StreamerRuntime.PLATFORM).size());out.addProperty("links",m.links().state().links().size());out.addProperty("live",String.join(", ",new TreeSet<>(m.live())));
+   var c=StreamerRuntime.connection();out.addProperty("state",c.state().name());out.addProperty("detail",c.detail());
+   var p=StreamerRuntime.platform();out.addProperty("redemptionsMissing",p!=null&&!p.redemptionsAvailable());
+   if(problem==null&&m.store().blocked()!=null){problem=m.store().blocked();kind='e';}
+   if(problem==null&&m.links().blocked()!=null){problem=m.links().blocked();kind='e';}
+  }else{
+   int bar=id.indexOf('|');String which=bar<0?"drops":id.substring(0,bar);int page=0;try{page=Integer.parseInt(bar<0?"0":id.substring(bar+1));}catch(NumberFormatException ignored){}
+   if(!Set.of("drops","fixed","redemptions").contains(which))which="drops";
+   var rows=new ArrayList<JsonObject>();
+   switch(which){
+    case "drops"->cfg.drops().forEach(d->{var a=new JsonArray();drop(a,"drops",d,"");rows.add(a.get(0).getAsJsonObject());});
+    case "fixed"->cfg.fixed().forEach(d->{var a=new JsonArray();drop(a,"fixed",d,"");rows.add(a.get(0).getAsJsonObject());});
+    default->cfg.redemptions().forEach(r->{var a=new JsonArray();drop(a,"redemptions",r.reward(),r.title());rows.add(a.get(0).getAsJsonObject());});
+   }
+   int pages=Math.max(1,(rows.size()+PAGE-1)/PAGE);page=Math.max(0,Math.min(page,pages-1));
+   for(int i=page*PAGE;i<Math.min(rows.size(),(page+1)*PAGE);i++)list.add(rows.get(i));
+   out.addProperty("list",which);out.addProperty("page",page);out.addProperty("pages",pages);out.addProperty("total",rows.size());
+   var cmds=new JsonArray();var quests=QuestRuntime.service();if(quests!=null)quests.commands().commands().forEach(cmds::add);out.add("commands",cmds);
+   out.addProperty("canCommands",ManagerPermissions.allowsQuestCommands(player.createCommandSourceStack()));
+   if(problem==null&&m.store().blocked()!=null){problem=m.store().blocked();kind='e';}
+  }
+  if(problem!=null){out.addProperty("noticeKey",problem.key());var args=new JsonArray();problem.args().forEach(a->args.add(String.valueOf(a)));out.add("noticeArgs",args);out.addProperty("noticeKind",String.valueOf(kind));}
+ }
+ /** Acciones de las pantallas; tras cada una se vuelve a enviar la vista con el resultado. */
+ static void action(ServerPlayer player,String type,String id,String operation,JsonObject f){
+  require(player);var actor=NickRuntime.actor(player.createCommandSourceStack());boolean op4=ManagerPermissions.allowsQuestCommands(player.createCommandSourceStack());
+  for(var e:f.entrySet())if(!e.getValue().isJsonPrimitive()||e.getValue().getAsString().length()>CommandList.MAX_LENGTH+1)throw new TranslatableException("zianmanager.error.text_too_long","Texto demasiado largo");
+  boolean listScreen=type.equals("streamerlist");
+  if(!(listScreen?Set.of("add","remove"):Set.of("enabled","interval","chance","announce","night","undo")).contains(operation))throw new IllegalArgumentException("Acción inválida");
+  var outcome=execute(actor,op4,operation,f);
+  pending.put(player.getUUID(),outcome);
+  ManagerRuntime.get().view(player,type,listScreen?(f.has("list")?f.get("list").getAsString():"drops")+"|0":"",null,"");
  }
 }

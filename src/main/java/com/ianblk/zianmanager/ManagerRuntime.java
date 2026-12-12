@@ -121,7 +121,7 @@ public final class ManagerRuntime {
         var out=new JsonObject();out.addProperty("type",type);out.addProperty("id",id);out.addProperty("token",token.toString());out.addProperty("title","Zian Manager · "+type);out.addProperty("notice",notice);
         var f=new JsonObject();var list=new JsonArray();
         if(type.equals("root")){
-            for(String section:List.of("chests","vault","npcs","entrances","times","nicks","quests","skins")){var e=new JsonObject();e.addProperty("id",section);e.addProperty("name",section);list.add(e);}
+            for(String section:List.of("chests","vault","npcs","entrances","times","nicks","quests","streamer","skins")){var e=new JsonObject();e.addProperty("id",section);e.addProperty("name",section);list.add(e);}
         }else if(type.equals("times")){for(String profile:worldTime.profiles().keySet()){var e=new JsonObject();e.addProperty("id",profile);e.addProperty("name",switch(profile){case "dungeon"->"Dungeon";case "nether"->"Nether";case "end"->"End";default->"Farmeo";});list.add(e);}
         }else if((type.endsWith("s") && !type.equals("nicks") && !type.equals("quests") && !type.equals("skins")) || type.equals("lootlist")){ // "nicks", "quests" y "skins" los rellenan NickAdmin.fill, QuestAdmin.fill y SkinAdmin.fill más abajo
             var ids=switch(type){case "entrances"->entrances.all().keySet();case "mobs"->store.data().mobs().keySet();case "zones"->store.data().zones().keySet();case "lootlist"->store.data().loot().keySet().stream().filter(this::chestTable).collect(java.util.stream.Collectors.toSet());default->Set.<String>of();};
@@ -149,6 +149,7 @@ public final class ManagerRuntime {
             var n=id.isEmpty()?null:store.data().npcs().get(UUID.fromString(id));field(f,"name",n==null?"Guía":n.name());field(f,"text",n==null?"Bienvenido a la dungeon.":n.text());field(f,"skin",n==null?"heraldo_real":n.skin());field(f,"button",n==null?"Entrar":n.button());field(f,"command",n==null?"":n.command());field(f,"cooldownSeconds",n==null?60:n.cooldownSeconds());field(f,"extraActions",AtomicJson.GSON.toJson(n==null?List.of():n.extraActions()));field(f,"entrance",n==null?"":com.ianblk.zianmanager.core.DungeonEntrances.target(n.command()));
         }else if(type.equals("nicks")||type.equals("nickfilter")){NickAdmin.fill(player,type,id,out,list);
         }else if(type.equals("quests")||type.equals("quest")||type.equals("questwl")){QuestAdmin.fill(player,type,id,out,list);
+        }else if(type.equals("streamer")||type.equals("streamerlist")){StreamerAdmin.fill(player,type,id,out,list);
         }else if(type.equals("skins")){SkinAdmin.fill(player,type,id,out,list);
         }else throw new IllegalArgumentException("Pantalla desconocida");
         var choices=new JsonObject();var tables=new JsonArray();store.data().loot().values().stream().filter(l->chestTable(l.id())).sorted(java.util.Comparator.comparing(LootSpec::id)).forEach(l->{var e=new JsonObject();e.addProperty("id",l.id());e.addProperty("name",l.id()+" · "+l.category()+" · "+l.rolls()+" objetos");tables.add(e);});choices.add("loot",tables);
@@ -207,6 +208,7 @@ public final class ManagerRuntime {
             }
             if(session.type.equals("nicks")||session.type.equals("nickfilter")){NickAdmin.action(player,session.type,id,action.operation(),f);return;}
             if(session.type.equals("quests")||session.type.equals("quest")||session.type.equals("questwl")){QuestAdmin.action(player,session.type,id,action.operation(),f);return;}
+            if(session.type.equals("streamer")||session.type.equals("streamerlist")){StreamerAdmin.action(player,session.type,id,action.operation(),f);return;}
             if(session.type.equals("skins")){SkinAdmin.action(player,session.type,id,action.operation(),f);return;}
             if(!admin(player))throw new IllegalArgumentException("No tienes permiso");
             String operation=action.operation();

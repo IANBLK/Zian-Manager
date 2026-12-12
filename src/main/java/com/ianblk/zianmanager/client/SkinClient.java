@@ -58,7 +58,7 @@ public final class SkinClient{
   if(e==null||!e.sha().equals(sha)||!SkinValidator.sha256(data).equals(sha))return;
   try{SkinValidator.validate(data);}catch(Exception error){bad.add(sha);return;}
   register(sha,data);
-  try{var f=cacheFile(sha);Files.createDirectories(f.getParent());Files.write(f,data);}catch(Exception ignored){}
+  try{var f=cacheFile(sha);Files.createDirectories(f.getParent());Files.write(f,data);com.ianblk.zianmanager.skin.SkinCache.prune(f.getParent(),com.ianblk.zianmanager.skin.SkinCache.MAX_FILES);}catch(Exception ignored){}
  }
  private static void register(String sha,byte[] data){
   try(var raw=NativeImage.read(new ByteArrayInputStream(data))){

@@ -18,9 +18,11 @@ class StreamerModelTest {
     final StreamerModel.Env env = new StreamerModel.Env(i -> i.startsWith("minecraft:"), c -> c.equals("give {player} minecraft:bread 1"));
     static final String PLATFORM = "twitch";
 
-    StreamerModel model() { return new StreamerModel(dir.resolve("config/streamer.json"), dir.resolve("data"), dir.resolve("config/backups"), dir.resolve("config/changes.jsonl"), clock::incrementAndGet, new LinkCodes(n -> 0), n -> 0); }
+    StreamerModel model() { return new StreamerModel(dir.resolve("config/streamer.json"), dir.resolve("data"), dir.resolve("config/backups"), dir.resolve("config/changes.jsonl"), clock::incrementAndGet, new LinkCodes(new java.util.Random(7)::nextInt), n -> 0); }
     StreamerConfig withDrop(StreamerConfig base) { return base.withDrops(List.of(StreamerConfig.Drop.item("d1", 5, "minecraft:diamond", 2))).with(true, 1, true, true); }
-    static StreamPlatform.ChatMessage chat(String id, String text) { return new StreamPlatform.ChatMessage(id, "viewer" + id, text); }
+    static StreamPlatform.ChatMessage chat(String id, String text) { return new StreamPlatform.ChatMessage("zianblk", id, "viewer" + id, text); }
+    static StreamerModel.Sample live(StreamPlatform.Chatter... who) { return new StreamerModel.Sample(Set.of("zianblk"), Map.of("zianblk", List.of(who))); }
+    static StreamerModel.Sample offline() { return new StreamerModel.Sample(Set.of(), Map.of()); }
     static StreamPlatform.Chatter chatter(String id) { return new StreamPlatform.Chatter(id, "viewer" + id); }
 
     @Test void configRoundTripAndValidation() {
@@ -89,10 +91,10 @@ class StreamerModelTest {
         m.save(admin, withDrop(m.config()), env, false, "test");
         m.onChat(PLATFORM, chat("1", "!zian " + m.issueCode(player)));
         long t = 5_000_000;
-        var viewers = List.of(chatter("1"), chatter("9"));
-        assertTrue(m.onPoll(true, viewers, PLATFORM, t).wentLive());
+        var viewers = live(chatter("1"), chatter("9"));
+        assertEquals(Set.of("zianblk"), m.onPoll(viewers, PLATFORM, t).wentLive());
         assertEquals(0, m.pending().size(player));
-        var out = m.onPoll(true, viewers, PLATFORM, t + 60_000);
+        var out = m.onPoll(viewers, PLATFORM, t + 60_000);
         assertEquals(Set.of(player), out.queued());
         assertEquals(1, m.pending().size(player));
         var again = model();
@@ -108,17 +110,17 @@ class StreamerModelTest {
         var m = model();
         m.save(admin, withDrop(m.config()), env, false, "test");
         m.onChat(PLATFORM, chat("1", "!zian " + m.issueCode(player)));
-        var viewers = List.of(chatter("1"));
-        m.onPoll(false, viewers, PLATFORM, 1_000_000);
-        m.onPoll(false, viewers, PLATFORM, 1_060_000);
+        var viewers = live(chatter("1"));
+        m.onPoll(offline(), PLATFORM, 1_000_000);
+        m.onPoll(offline(), PLATFORM, 1_060_000);
         assertEquals(0, m.links().seconds(player));
-        m.onPoll(true, viewers, PLATFORM, 1_120_000);
-        var off = m.onPoll(false, viewers, PLATFORM, 1_180_000);
-        assertTrue(off.wentOffline());
+        m.onPoll(viewers, PLATFORM, 1_120_000);
+        var off = m.onPoll(offline(), PLATFORM, 1_180_000);
+        assertEquals(Set.of("zianblk"), off.wentOffline());
         assertEquals(0, m.pending().size(player));
         m.save(admin, m.config().withDrops(List.of()), env, false, "vaciar");
-        m.onPoll(true, viewers, PLATFORM, 2_000_000);
-        m.onPoll(true, viewers, PLATFORM, 2_060_000);
+        m.onPoll(viewers, PLATFORM, 2_000_000);
+        m.onPoll(viewers, PLATFORM, 2_060_000);
         assertEquals(0, m.links().seconds(player));
     }
 
@@ -126,12 +128,12 @@ class StreamerModelTest {
         var m = model();
         m.save(admin, withDrop(m.config()).with(true, 2, true, true), env, false, "test");
         m.onChat(PLATFORM, chat("1", "!zian " + m.issueCode(player)));
-        var viewers = List.of(chatter("1"));
-        m.onPoll(true, viewers, PLATFORM, 1_000_000);
-        m.onPoll(true, viewers, PLATFORM, 1_060_000);
+        var viewers = live(chatter("1"));
+        m.onPoll(viewers, PLATFORM, 1_000_000);
+        m.onPoll(viewers, PLATFORM, 1_060_000);
         assertEquals(60, m.links().seconds(player));
         assertEquals(60, model().links().seconds(player));
-        assertTrue(m.onPoll(true, viewers, PLATFORM, 1_120_000).queued().contains(player));
+        assertTrue(m.onPoll(viewers, PLATFORM, 1_120_000).queued().contains(player));
     }
 
     @Test void commandDropsNeedOp4AndWhitelistAndUndoIsGuarded() throws Exception {
@@ -159,14 +161,101 @@ class StreamerModelTest {
         assertEquals("{\"version\":99}", Files.readString(dir.resolve("config/streamer.json")));
     }
 
-    @Test void fakePlatformDeliversChat() throws Exception {
+    @Test void fakePlatformDeliversChatAndFiltersLive() throws Exception {
         var f = new FakeStreamPlatform();
         var seen = new ArrayList<String>();
-        f.say("1", "a", "perdido");
-        f.listen(msg -> seen.add(msg.text()));
-        f.say("1", "a", "!zian ABC");
-        assertEquals(List.of("!zian ABC"), seen);
-        f.live = true;
-        assertTrue(f.isLive());
+        f.say("zianblk", "1", "a", "perdido");
+        f.listen(msg -> seen.add(msg.text()), r -> seen.add(r.title()));
+        f.say("zianblk", "1", "a", "!zian ABC");
+        f.redeem("1", "a", "Premio");
+        assertEquals(List.of("!zian ABC", "Premio"), seen);
+        f.setLive("zianblk");
+        assertEquals(Set.of("zianblk"), f.live(List.of(new StreamPlatform.Channel("", "zianblk"), new StreamPlatform.Channel("", "otro"))));
+        f.forbid("otro");
+        assertThrows(StreamPlatform.Forbidden.class, () -> f.chatters(new StreamPlatform.Channel("", "otro")));
+    }
+
+    UUID linkViewer(StreamerModel m, String id, String channel) throws Exception {
+        var p = UUID.randomUUID();
+        m.onChat(PLATFORM, new StreamPlatform.ChatMessage(channel, id, "viewer" + id, "!zian " + m.issueCode(p)));
+        return p;
+    }
+
+    @Test void creatorChannelsAreWatchedAndCodesWorkInAnyWatchedChannel() throws Exception {
+        var m = model();
+        var creator = linkViewer(m, "50", "zianblk");
+        assertEquals(List.of("zianblk"), m.channels(PLATFORM).stream().map(StreamPlatform.Channel::login).toList());
+        m.registerChannel(creator, admin, PLATFORM);
+        assertEquals(List.of("zianblk", "viewer50"), m.channels(PLATFORM).stream().map(StreamPlatform.Channel::login).toList());
+        assertEquals("zianmanager.streamer.err.channel_exists", assertThrows(NickException.class, () -> m.registerChannel(creator, admin, PLATFORM)).problem().key());
+        assertEquals("zianmanager.streamer.err.need_link", assertThrows(NickException.class, () -> m.registerChannel(UUID.randomUUID(), admin, PLATFORM)).problem().key());
+        var other = UUID.randomUUID();
+        assertTrue(m.onChat(PLATFORM, new StreamPlatform.ChatMessage("viewer50", "7", "siete", "!zian " + m.issueCode(other))).isPresent());
+        assertTrue(m.onChat(PLATFORM, new StreamPlatform.ChatMessage("canalajeno", "8", "ocho", "!zian " + m.issueCode(UUID.randomUUID()))).isEmpty(), "canal no vigilado");
+        assertEquals(List.of("zianblk", "viewer50"), model().channels(PLATFORM).stream().map(StreamPlatform.Channel::login).toList(), "persiste");
+        m.removeChannel(creator, admin);
+        assertEquals(1, m.channels(PLATFORM).size());
+        assertEquals("zianmanager.streamer.err.channel_missing", assertThrows(NickException.class, () -> m.removeChannel(creator, admin)).problem().key());
+    }
+
+    @Test void oldLinksFileWithoutChannelsIsRead() throws Exception {
+        Files.createDirectories(dir.resolve("data"));
+        var id = UUID.randomUUID();
+        Files.writeString(dir.resolve("data/links.json"), "{\"version\":1,\"links\":{\"" + id + "\":{\"platform\":\"twitch\",\"accountId\":\"5\",\"login\":\"cinco\",\"at\":1}},\"seconds\":{}}");
+        var m = model();
+        assertNull(m.links().blocked());
+        assertEquals("5", m.links().get(id).accountId());
+        assertTrue(m.links().state().channels().isEmpty());
+    }
+
+    @Test void viewerCountsOnceAcrossChannelsAndStreamerDoesNotWinOwnChannel() throws Exception {
+        var m = model();
+        m.save(admin, withDrop(m.config()), env, false, "test");
+        var creator = linkViewer(m, "50", "zianblk");
+        m.registerChannel(creator, admin, PLATFORM);
+        var viewer = linkViewer(m, "1", "zianblk");
+        var sample = new StreamerModel.Sample(Set.of("zianblk", "viewer50"), Map.of("zianblk", List.of(chatter("1"), chatter("50")), "viewer50", List.of(chatter("1"), chatter("50"))));
+        m.onPoll(sample, PLATFORM, 5_000_000);
+        var out = m.onPoll(sample, PLATFORM, 5_060_000);
+        assertEquals(Set.of(viewer, creator), out.queued(), "el creador gana en el canal ajeno pero no en el suyo");
+        assertEquals(1, m.pending().size(viewer), "una sola vez por sondeo");
+        assertEquals(1, m.pending().size(creator));
+        assertEquals(Set.of(creator), m.liveStreamers(PLATFORM));
+    }
+
+    @Test void chanceFixedEntriesAndRedemptions() throws Exception {
+        var m = model();
+        var cfg = withDrop(m.config()).withChance(50).withFixed(List.of(StreamerConfig.Drop.item("f1", 1, "minecraft:bread", 3)))
+            .withRedemptions(List.of(new StreamerConfig.Redemption("Pan gratis", StreamerConfig.Drop.item("r1", 1, "minecraft:bread", 1))));
+        m.save(admin, cfg, env, false, "test");
+        assertEquals(cfg, model().config());
+        var p = linkViewer(m, "1", "zianblk");
+        m.onPoll(live(chatter("1")), PLATFORM, 1_000_000);
+        var miss = new StreamerModel.Sample(Set.of("zianblk"), Map.of("zianblk", List.of(chatter("1"))));
+        var model2 = new StreamerModel(dir.resolve("config/streamer.json"), dir.resolve("data"), dir.resolve("config/backups"), dir.resolve("config/changes.jsonl"), clock::incrementAndGet, new LinkCodes(new java.util.Random(7)::nextInt), n -> 99);
+        model2.onPoll(miss, PLATFORM, 2_000_000);
+        model2.onPoll(miss, PLATFORM, 2_060_000);
+        assertEquals(List.of("fixed.f1"), model2.pending().get(p).stream().map(PendingDrops.Entry::drop).toList(), "con 99 no cae el sorteo (50 %) pero sí el fijo");
+        m.onPoll(miss, PLATFORM, 3_000_000);
+        m.onPoll(miss, PLATFORM, 3_060_000);
+        assertTrue(m.pending().get(p).stream().anyMatch(e -> e.drop().equals("d1")));
+        assertNull(m.redeem(PLATFORM, new StreamPlatform.Redemption("1", "viewer1", "otro")));
+        assertNull(m.redeem(PLATFORM, new StreamPlatform.Redemption("77", "x", "Pan gratis")).player(), "sin vincular se ignora");
+        int before = m.pending().size(p);
+        assertEquals(p, m.redeem(PLATFORM, new StreamPlatform.Redemption("1", "viewer1", "Pan gratis")).player());
+        assertEquals(before + 1, m.pending().size(p));
+        assertEquals("points.r1", m.pending().get(p).get(before).drop());
+    }
+
+    @Test void drawPicksALinkedViewerOfALiveChannel() throws Exception {
+        var m = model();
+        m.save(admin, withDrop(m.config()), env, false, "test");
+        assertEquals("zianmanager.streamer.err.draw_none", assertThrows(NickException.class, () -> m.draw(null)).problem().key());
+        var p = linkViewer(m, "1", "zianblk");
+        m.onPoll(live(chatter("1"), chatter("99")), PLATFORM, 1_000_000);
+        assertEquals("zianmanager.streamer.err.draw_none", assertThrows(NickException.class, () -> m.draw("otrocanal")).problem().key());
+        var r = m.draw("zianblk");
+        assertEquals(p, r.player());
+        assertEquals("draw.d1", m.pending().get(p).get(0).drop());
     }
 }

@@ -11,9 +11,10 @@ public final class StreamerLinks{
  public static final int VERSION=1;
  public static final String NAME="links.json";
  public record Link(String platform,String accountId,String login,long at){}
- public record State(Map<UUID,Link> links,Map<UUID,Long> seconds){public State{links=Map.copyOf(links);seconds=Map.copyOf(seconds);}}
+ /** channels: creadores (UUID) cuyo canal está registrado como vigilado; el archivo anterior no lo tiene y se lee como vacío. */
+ public record State(Map<UUID,Link> links,Map<UUID,Long> seconds,Set<UUID> channels){public State{links=Map.copyOf(links);seconds=Map.copyOf(seconds);channels=Set.copyOf(channels);}}
  private static final String CORRUPT="El archivo %s está dañado y no se tocará; revísalo o restaura una copia en config/zianmanager/config-backups.";
- private final Path file;private volatile State state=new State(Map.of(),Map.of());private volatile NickProblem blocked;
+ private final Path file;private volatile State state=new State(Map.of(),Map.of(),Set.of());private volatile NickProblem blocked;
  public StreamerLinks(Path file){
   this.file=file;
   try{var json=NickFiles.read(file,VERSION);if(json!=null)state=parse(json);}
@@ -27,13 +28,16 @@ public final class StreamerLinks{
    if(l.accountId().isEmpty()||!accounts.add(l.platform()+":"+l.accountId()))throw new IllegalArgumentException("vínculo repetido");links.put(UUID.fromString(e.getKey()),l);
   }
   if(json.has("seconds"))for(var e:json.getAsJsonObject("seconds").entrySet()){long s=e.getValue().getAsLong();if(s<0)throw new IllegalArgumentException("segundos negativos");seconds.put(UUID.fromString(e.getKey()),s);}
-  return new State(links,seconds);
+  var channels=new HashSet<UUID>();
+  if(json.has("channels"))for(var e:json.getAsJsonArray("channels")){var id=UUID.fromString(e.getAsString());if(!links.containsKey(id))throw new IllegalArgumentException("canal sin vínculo");channels.add(id);}
+  return new State(links,seconds,channels);
  }
  static String toJson(State s){
   var root=new JsonObject();root.addProperty("version",VERSION);var l=new JsonObject();var q=new JsonObject();
   new TreeMap<>(s.links()).forEach((id,v)->{var o=new JsonObject();o.addProperty("platform",v.platform());o.addProperty("accountId",v.accountId());o.addProperty("login",v.login());o.addProperty("at",v.at());l.add(id.toString(),o);});
   new TreeMap<>(s.seconds()).forEach((id,v)->{if(v>0)q.addProperty(id.toString(),v);});
-  root.add("links",l);root.add("seconds",q);return AtomicJson.GSON.toJson(root);
+  var c=new JsonArray();new TreeSet<>(s.channels()).forEach(id->c.add(id.toString()));
+  root.add("links",l);root.add("seconds",q);root.add("channels",c);return AtomicJson.GSON.toJson(root);
  }
  public NickProblem blocked(){return blocked;}
  public State state(){return state;}

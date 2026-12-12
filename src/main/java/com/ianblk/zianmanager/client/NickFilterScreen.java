@@ -19,7 +19,7 @@ public final class NickFilterScreen extends ManagerThemedScreen {
   button(left+12,top+216,30,"<",Ui.t("Página anterior."),()->{page--;rebuildWidgets();}).active=page>0;
   int last=pages;button(left+46,top+216,30,">",Ui.t("Página siguiente."),()->{page++;rebuildWidgets();}).active=page+1<last;
   button(left+w-88,top+216,76,Ui.t("Volver"),Ui.t("Vuelve a la lista de apodos."),()->PacketDistributor.sendToServer(new ManagerNetwork.Request("nicks","")));
-  var box=new EditBox(font,left+12,top+240,w-24,20,Component.literal(Ui.t("Palabra")));box.setHint(Component.literal(Ui.t("Palabra")));box.setMaxLength(32);box.setValue(word);box.setResponder(v->word=v);NickScreen.tip(box,Ui.t("Palabra que ningún apodo podrá contener: de 3 a 32 caracteres, letras sin tilde, números o _. Ejemplo: tonto"));addRenderableWidget(box);
+  var box=textBox(font,left+12,top+240,w-24,20,Component.literal(Ui.t("Palabra")));box.setHint(Component.literal(Ui.t("Palabra")));box.setMaxLength(32);box.setValue(word);box.setResponder(v->word=v);NickScreen.tip(box,Ui.t("Palabra que ningún apodo podrá contener: de 3 a 32 caracteres, letras sin tilde, números o _. Ejemplo: tonto"));addRenderableWidget(box);
   button(left+12,top+264,(w-30)/2,Ui.t("Añadir palabra"),Ui.t("Añade la palabra al filtro; también bloquea versiones con números (0, 1, 3, 4, 5, 7) y con _. Se puede deshacer."),()->send("word_add"));
   button(left+18+(w-30)/2,top+264,(w-30)/2,Ui.t("Quitar palabra"),Ui.t("Quita del filtro la palabra escrita o elegida."),()->send("word_remove"));
  }

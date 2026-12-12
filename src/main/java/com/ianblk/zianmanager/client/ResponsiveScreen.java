@@ -102,6 +102,13 @@ public abstract class ResponsiveScreen extends Screen {
       @Override public void renderWidget(GuiGraphics g,int mx,int my,float pt){if(!visible)return;renderBackground(g);canvasScissor(g,getX()+1,getY()+1,getX()+width-1,getY()+height-1);g.pose().pushPose();g.pose().translate(0.0,-scrollAmount(),0.0);renderContents(g,mx,my,pt);g.pose().popPose();g.disableScissor();renderDecorations(g);}
     };
   }
+  /** Caja de una línea: el sprite de 9 porciones deja una raya vertical con el lienzo escalado; borde a mano y texto con el dibujo sin borde. */
+  protected final net.minecraft.client.gui.components.EditBox textBox(net.minecraft.client.gui.Font f,int x,int y,int bw,int bh,Component msg){
+    return new net.minecraft.client.gui.components.EditBox(f,x,y,bw,bh,msg){
+      @Override public void renderWidget(GuiGraphics g,int mx,int my,float pt){if(!isVisible()||!isBordered()){super.renderWidget(g,mx,my,pt);return;}int bx=getX(),by=getY(),bw=getWidth();g.fill(bx,by,bx+bw,by+height,isFocused()?0xFFFFFFFF:0xFFA0A0A0);g.fill(bx+1,by+1,bx+bw-1,by+height-1,0xFF000000);
+        setBordered(false);setX(bx+4);setY(by+(height-8)/2);setWidth(bw-8);try{super.renderWidget(g,mx,my,pt);}finally{setX(bx);setY(by);setWidth(bw);setBordered(true);}}
+    };
+  }
   @Override public void setTooltipForNextRenderPass(java.util.List<net.minecraft.util.FormattedCharSequence> lines,net.minecraft.client.gui.screens.inventory.tooltip.ClientTooltipPositioner positioner,boolean replace){
     super.setTooltipForNextRenderPass(lines,net.minecraft.client.gui.screens.inventory.tooltip.DefaultTooltipPositioner.INSTANCE,replace);
   }

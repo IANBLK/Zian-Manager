@@ -13,7 +13,7 @@ abstract class QuestScreenBase extends ManagerThemedScreen{
  protected QuestScreenBase(Component title){super(title);}
  protected final void layout(){fitViewport(600,360);w=Math.min(430,width-24);h=Math.min(294,height-16);left=(width-w)/2;top=(height-h)/2;}
  protected final Button button(int x,int y,int size,String text,String help,Runnable action){var b=addRenderableWidget(themed(x,y,size,20,Component.literal(text),x0->action.run()));NickScreen.tip(b,help);return b;}
- protected final EditBox box(int x,int y,int size,String hint,String help,String value,int max,Consumer<String> changed){var b=new EditBox(font,x,y,size,20,Component.literal(hint));b.setHint(Component.literal(hint));b.setMaxLength(max);b.setValue(value);b.setResponder(changed);NickScreen.tip(b,help);return addRenderableWidget(b);}
+ protected final EditBox box(int x,int y,int size,String hint,String help,String value,int max,Consumer<String> changed){var b=textBox(font,x,y,size,20,Component.literal(hint));b.setHint(Component.literal(hint));b.setMaxLength(max);b.setValue(value);b.setResponder(changed);NickScreen.tip(b,help);return addRenderableWidget(b);}
  /** Recorta con «…» si no cabe en el ancho dado. */
  protected final String fit(String text,int width){return font.width(text)<=width?text:font.plainSubstrByWidth(text,Math.max(0,width-font.width("…")))+"…";}
  protected final void label(net.minecraft.client.gui.GuiGraphics g,String text,int x,int y){g.drawString(font,font.plainSubstrByWidth(text,w-24),x,y,0xFFDDDDDD);}

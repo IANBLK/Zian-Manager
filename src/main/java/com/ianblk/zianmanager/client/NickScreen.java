@@ -14,7 +14,7 @@ public final class NickScreen extends ManagerThemedScreen {
  public NickScreen(JsonObject data){super(Component.literal(Ui.t("Apodos")));this.data=data;token=UUID.fromString(data.get("token").getAsString());search=data.get("search").getAsString();}
  static void tip(AbstractWidget widget,String es){widget.setTooltip(Tooltip.create(Component.literal(es)));}
  private Button button(int x,int y,int size,String text,String help,Runnable action){var b=addRenderableWidget(themed(x,y,size,20,Component.literal(text),x0->action.run()));tip(b,help);return b;}
- private EditBox box(int x,int y,int size,String hint,String help,String value,int max,java.util.function.Consumer<String> changed){var b=new EditBox(font,x,y,size,20,Component.literal(hint));b.setHint(Component.literal(hint));b.setMaxLength(max);b.setValue(value);b.setResponder(changed);tip(b,help);return addRenderableWidget(b);}
+ private EditBox box(int x,int y,int size,String hint,String help,String value,int max,java.util.function.Consumer<String> changed){var b=textBox(font,x,y,size,20,Component.literal(hint));b.setHint(Component.literal(hint));b.setMaxLength(max);b.setValue(value);b.setResponder(changed);tip(b,help);return addRenderableWidget(b);}
  @Override protected void init(){fitViewport(600,360);w=Math.min(430,width-24);h=Math.min(294,height-16);left=(width-w)/2;top=(height-h)/2;
   var searchBox=box(left+12,top+44,w-24-72,Ui.t("Buscar por apodo o nombre"),Ui.t("Escribe parte de un apodo o del nombre real y pulsa Buscar. Ejemplo: rei"),search,32,v->search=v);
   button(left+w-80,top+44,68,Ui.t("Buscar"),Ui.t("Muestra solo los apodos que contengan ese texto."),()->request(0));

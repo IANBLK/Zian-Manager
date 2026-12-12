@@ -1034,5 +1034,6 @@
   "zianmanager.ui.quest.maximo_de_misiones_activas_por_j": "Máximo de misiones activas por jugador, de 1 a 50 (por defecto 10). Escribe el número y pulsa OK.",
   "zianmanager.ui.quest.guarda_el_maximo_de_misiones_act": "Guarda el máximo de misiones activas por jugador.",
   "zianmanager.ui.skin.subida_por_s": "Subida por %s",
-  "zianmanager.ui.skin.usada_en_s_npc": "Usada en %s NPC"
+  "zianmanager.ui.skin.usada_en_s_npc": "Usada en %s NPC",
+  "zianmanager.ui.skin.usada_en_1_npc": "Usada en 1 NPC"
 }

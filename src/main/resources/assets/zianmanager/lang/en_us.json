@@ -1034,5 +1034,6 @@
   "zianmanager.ui.quest.maximo_de_misiones_activas_por_j": "Maximum active quests per player, from 1 to 50 (default 10). Type the number and press OK.",
   "zianmanager.ui.quest.guarda_el_maximo_de_misiones_act": "Saves the maximum of active quests per player.",
   "zianmanager.ui.skin.subida_por_s": "Uploaded by %s",
-  "zianmanager.ui.skin.usada_en_s_npc": "Used on %s NPC"
+  "zianmanager.ui.skin.usada_en_s_npc": "Used on %s NPCs",
+  "zianmanager.ui.skin.usada_en_1_npc": "Used on 1 NPC"
 }

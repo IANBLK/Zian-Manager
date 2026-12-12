@@ -159,4 +159,21 @@ class SkinServiceTest {
         assertFalse(com.ianblk.zianmanager.core.NpcSkins.isCustomId("custom_"));
         assertFalse(com.ianblk.zianmanager.core.NpcSkins.isCustomId("Custom_A"));
     }
+
+    @Test void storeServesVerifiedBytesFromMemoryAndDropsThemOnAnyWrite() throws Exception {
+        var s = service();
+        s.upload(actor, "Guardia Real", false, png);
+        var store = s.store();
+        assertArrayEquals(png, store.bytes("custom_guardia_real").orElseThrow());
+        /* el archivo desaparece del disco pero la copia verificada en memoria sigue sirviéndose */
+        Files.delete(dir.resolve("world/skins/custom_guardia_real.png"));
+        assertArrayEquals(png, store.bytes("custom_guardia_real").orElseThrow());
+        /* escribir o borrar vacía la caché: ahora sí manda el disco */
+        store.deletePng("custom_guardia_real");
+        assertTrue(store.bytes("custom_guardia_real").isEmpty());
+        store.writePng("custom_guardia_real", png);
+        assertArrayEquals(png, store.bytes("custom_guardia_real").orElseThrow());
+        store.writePng("custom_guardia_real", new byte[] {1, 2, 3});
+        assertTrue(store.bytes("custom_guardia_real").isEmpty());
+    }
 }

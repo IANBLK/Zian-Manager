@@ -20,6 +20,10 @@ public final class SkinStore{
   public Entry approved(Who by){return new Entry(id,name,slim,State.APPROVED,uploadedBy,by,sha256,at);}
  }
  private static final String CORRUPT="El archivo %s está dañado y no se tocará; revísalo o restaura una copia en config/zianmanager/config-backups.";
+ private record Cached(String sha,byte[] data){}
+ private static final int CACHE_MAX=64;
+ /* bytes ya verificados por id+sha: las peticiones de los clientes no tocan el disco; se vacía en cualquier escritura o borrado */
+ private final Map<String,Cached> cache=new java.util.concurrent.ConcurrentHashMap<>();
  private final Path dir,index;private volatile Map<String,Entry> skins=Map.of();private volatile NickProblem blocked;
  public SkinStore(Path dir){
   this.dir=dir;index=dir.resolve("index.json");
@@ -65,22 +69,24 @@ public final class SkinStore{
  }
  /** Guarda el PNG de forma atómica (archivo temporal y movimiento). */
  public void writePng(String id,byte[] data)throws NickException{
+  cache.clear();
   try{
    StorageFiles.createDirectories(dir);var temp=StorageFiles.createTempFile(dir,"skin-",".tmp");
    try{StorageFiles.write(temp,data);StorageFiles.move(temp,png(id),StandardCopyOption.ATOMIC_MOVE,StandardCopyOption.REPLACE_EXISTING);}
    catch(IOException error){StorageFiles.deleteIfExists(temp);throw error;}
   }catch(IOException error){throw new NickException(NickProblem.of("zianmanager.nick.err.write","No se pudo guardar %s; no se cambió nada. Revisa el disco y los permisos.","skins/"+id+".png"),error);}
  }
- public void deletePng(String id){try{StorageFiles.deleteIfExists(png(id));}catch(IOException error){NickLog.warn.accept("No se pudo borrar "+png(id)+": "+error);}}
+ public void deletePng(String id){cache.clear();try{StorageFiles.deleteIfExists(png(id));}catch(IOException error){NickLog.warn.accept("No se pudo borrar "+png(id)+": "+error);}}
  /** Los bytes del PNG solo si existen y coinciden con el hash del índice. */
  public Optional<byte[]> bytes(String id){
   var e=skins.get(id);if(e==null)return Optional.empty();
-  try{if(!StorageFiles.exists(png(id))||StorageFiles.size(png(id))>SkinValidator.MAX_BYTES)return Optional.empty();var data=StorageFiles.readAllBytes(png(id));return SkinValidator.sha256(data).equals(e.sha256())?Optional.of(data):Optional.empty();}
+  var hit=cache.get(id);if(hit!=null&&hit.sha().equals(e.sha256()))return Optional.of(hit.data());
+  try{if(!StorageFiles.exists(png(id))||StorageFiles.size(png(id))>SkinValidator.MAX_BYTES)return Optional.empty();var data=StorageFiles.readAllBytes(png(id));if(!SkinValidator.sha256(data).equals(e.sha256()))return Optional.empty();if(cache.size()>=CACHE_MAX)cache.clear();cache.put(id,new Cached(e.sha256(),data));return Optional.of(data);}
   catch(IOException error){return Optional.empty();}
  }
  /** Escribe primero el índice y solo si sale bien cambia la memoria. */
  public synchronized void write(Map<String,Entry> next)throws NickException{
-  requireWritable();
+  requireWritable();cache.clear();
   try{AtomicJson.writeEncoded(index,toJson(next));}
   catch(IOException error){throw new NickException(NickProblem.of("zianmanager.nick.err.write","No se pudo guardar %s; no se cambió nada. Revisa el disco y los permisos.",NAME),error);}
   skins=Collections.unmodifiableMap(new LinkedHashMap<>(next));

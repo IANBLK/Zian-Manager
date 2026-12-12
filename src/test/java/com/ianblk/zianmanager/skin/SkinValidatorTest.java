@@ -68,4 +68,12 @@ class SkinValidatorTest {
         var data = png(64, 64);
         assertEquals(64, javax.imageio.ImageIO.read(new ByteArrayInputStream(data)).getWidth());
     }
+
+    @Test void failsClosedWhenTheImageCannotBeDecoded() throws Exception {
+        var data = png(64, 64);
+        var missing = assertThrows(NickException.class, () -> SkinValidator.validate(data, d -> { throw new NoClassDefFoundError("java/awt/image/BufferedImage"); }));
+        assertEquals("zianmanager.skin.err.no_decoder", missing.problem().key());
+        var broken = assertThrows(NickException.class, () -> SkinValidator.validate(data, d -> null));
+        assertEquals("zianmanager.skin.err.unreadable", broken.problem().key());
+    }
 }

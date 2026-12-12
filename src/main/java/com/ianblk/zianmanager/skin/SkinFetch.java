@@ -17,6 +17,7 @@ public final class SkinFetch{
  /** Lee como máximo max+1 bytes: si devuelve más de max, el origen era demasiado grande. */
  static byte[] readLimited(InputStream in,int max)throws IOException{return in.readNBytes(max+1);}
  private static NickException err(String key,String fallback,Object... args){return new NickException(NickProblem.of(key,fallback,args));}
+ /** shortcut: HostGuard valida las IP del host, pero HttpClient vuelve a resolver el nombre al conectar (no admite fijar la IP manteniendo Host y SNI), así que un DNS con rebinding de TTL 0 podría cambiar de IP entre la comprobación y la conexión; pasar a SSLSocket sobre la IP validada si el servidor queda expuesto a enlaces de terceros (hoy solo los pega un OP con nodo admin.skins y el resultado se valida como PNG de 64 KB). */
  public byte[] fetch(String url)throws NickException{
   long deadline=System.nanoTime()+TimeUnit.MILLISECONDS.toNanos(TIMEOUT_MS);
   URI uri=HostGuard.check(url,resolver);

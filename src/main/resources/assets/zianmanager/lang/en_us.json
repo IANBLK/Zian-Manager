@@ -1024,5 +1024,6 @@
   "zianmanager.quest.play.cancelled": "The quest %s no longer exists and has been cancelled. There is no reward.",
   "zianmanager.quest.play.reward_failed_admin": "Pending reward: the command \"%s\" of quest %s failed for %s. It is not retried; check it (it is in the log).",
   "zianmanager.quest.err.max_active": "The maximum of active quests must be between 1 and 50 (default 10).",
-  "zianmanager.quest.cmd.max_active": "Maximum active quests per player: %s."
+  "zianmanager.quest.cmd.max_active": "Maximum active quests per player: %s.",
+  "zianmanager.skin.err.no_decoder": "This server cannot read images (the Java java.desktop module is missing), so it cannot validate skins. Tell whoever runs the server."
 }

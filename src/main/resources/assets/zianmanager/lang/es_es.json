@@ -1024,5 +1024,6 @@
   "zianmanager.quest.play.cancelled": "La misión %s ya no existe y se ha cancelado. No hay recompensa.",
   "zianmanager.quest.play.reward_failed_admin": "Recompensa pendiente: el comando «%s» de la misión %s falló para %s. No se reintenta; revísalo (queda en el registro).",
   "zianmanager.quest.err.max_active": "El máximo de misiones activas debe estar entre 1 y 50 (por defecto 10).",
-  "zianmanager.quest.cmd.max_active": "Máximo de misiones activas por jugador: %s."
+  "zianmanager.quest.cmd.max_active": "Máximo de misiones activas por jugador: %s.",
+  "zianmanager.skin.err.no_decoder": "Este servidor no puede leer imágenes (falta el módulo java.desktop del Java), así que no puede validar skins. Avisa a quien administra el servidor."
 }

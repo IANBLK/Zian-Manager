@@ -60,8 +60,7 @@ class TwitchAuthTest {
             assertFalse(all.contains(secret), secret + " en: " + all);
     }
 
-    /** Fallo conocido: clean() solo enmascara el refresh_token actual; tras rotar, el antiguo (ya inválido) pasaría si Twitch lo repitiera. */
-    @Disabled("TwitchPlatform.clean (línea 45) no enmascara el refresh_token anterior tras rotarlo") @Test void rotatedOutRefreshTokenIsAlsoMasked() throws Exception {
+    @Test void rotatedOutRefreshTokenIsAlsoMasked() throws Exception {
         always401 = true;
         var t = platform(secrets());
         var error = assertThrows(java.io.IOException.class, () -> t.live(List.of(MAIN)));

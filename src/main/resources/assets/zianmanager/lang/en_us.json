@@ -1072,7 +1072,7 @@
   "zianmanager.ui.streamer.premios_por_ver_los_directos_d": "Prizes for watching the streams of the watched channels.",
   "zianmanager.ui.streamer.premios_que_se_dan_siempre_en": "Prizes always given each interval, in addition to the raffle.",
   "zianmanager.ui.streamer.premios_que_se_sortean_con_pes": "Prizes raffled by weight each interval. An item from your hand or a whitelisted command.",
-  "zianmanager.ui.streamer.probabilidad_de_1_a_100_de_que": "Chance from 1 to 100 that the raffled drop falls each time an interval is completed (default 100). Fixed prizes always fall.",
+  "zianmanager.ui.streamer.probabilidad_de_1_a_100_de_que": "Chance (1 to 100) that the raffled drop is given each time an interval completes (default 100). Fixed prizes always drop.",
   "zianmanager.ui.streamer.probabilidad_del_drop_porcenta": "Drop chance (percent)",
   "zianmanager.ui.streamer.pulsa_para_elegir_otro_comando": "Press to pick another command from the whitelist shared with quests.",
   "zianmanager.ui.streamer.pulsa_para_quitar_esta_entrada": "Press to remove this entry.",

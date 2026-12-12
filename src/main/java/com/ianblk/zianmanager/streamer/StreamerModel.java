@@ -112,7 +112,7 @@ public final class StreamerModel{
  private List<PendingDrops.Entry> interval(StreamerConfig cfg,long now){
   var out=new ArrayList<PendingDrops.Entry>();
   for(var d:cfg.fixed())out.add(entry(d,"fixed."+d.id(),now));
-  if(!cfg.drops().isEmpty()&&random.applyAsInt(100)<cfg.dropChance()){var d=cfg.pick(random);out.add(entry(d,d.id(),now));}
+  if(!cfg.drops().isEmpty()&&random.applyAsInt(100)<cfg.dropChance()){var d=cfg.pick(random);if(d!=null)out.add(entry(d,d.id(),now));}
   return out;
  }
  /** Un sondeo: suma el tiempo a quien está en el chat de un canal en directo y vinculado (una sola vez aunque esté en varios; el streamer no gana en su propio canal), y encola los premios ganados (primero la cola y después el contador, así un fallo nunca pierde un premio). */

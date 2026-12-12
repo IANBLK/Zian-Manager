@@ -42,7 +42,7 @@ public final class TwitchPlatform implements StreamPlatform{
  /** Quita de un texto cualquier secreto conocido y lo deja corto y en una línea. */
  String clean(String text){
   if(text==null)return "";var out=text;
-  for(var a:new Account[]{bot,broadcaster})for(var s:new String[]{a.clientSecret,a.refreshToken,a.accessToken,a.clientId})if(s!=null&&s.length()>3)out=out.replace(s,"***");
+  for(var a:new Account[]{bot,broadcaster}){for(var s:new String[]{a.clientSecret,a.refreshToken,a.accessToken,a.clientId})if(s!=null&&s.length()>3)out=out.replace(s,"***");for(var s:a.pastRefresh)if(s.length()>3)out=out.replace(s,"***");}
   out=out.replaceAll("(?i)(access_token|refresh_token|client_secret|authorization|bearer)([\"'=: ]+)[A-Za-z0-9_\\-.]{8,}","$1$2***").replaceAll("\\s+"," ").trim();
   return out.length()>160?out.substring(0,160)+"…":out;
  }
@@ -60,7 +60,7 @@ public final class TwitchPlatform implements StreamPlatform{
 
  /** Una cuenta de Twitch: su archivo de secretos, su access token y las llamadas a Helix hechas con él. */
  private final class Account{
-  final Path file;volatile String clientId="",clientSecret="",refreshToken="",accessToken="",userId,login;
+  final Path file;volatile String clientId="",clientSecret="",refreshToken="",accessToken="",userId,login;final java.util.Set<String> pastRefresh=java.util.concurrent.ConcurrentHashMap.newKeySet();
   Account(Path file){this.file=file;}
   boolean exists(){return java.nio.file.Files.exists(file);}
   /** Lee el archivo de secretos; el mensaje de error nombra el campo que falta, nunca su valor. fallback: cuenta de la que tomar client_id y client_secret si este archivo no los trae. */
@@ -86,7 +86,7 @@ public final class TwitchPlatform implements StreamPlatform{
    if(json.has("refresh_token")){
     String next=json.get("refresh_token").getAsString();
     if(!next.isEmpty()&&!next.equals(refreshToken)){
-     refreshToken=next;
+     pastRefresh.add(refreshToken);refreshToken=next;
      try{var f=AtomicJson.read(file,JsonObject.class,new JsonObject());f.addProperty("refresh_token",next);AtomicJson.write(file,f);}
      catch(IOException|RuntimeException error){throw fail("Twitch cambió el refresh_token de "+file.getFileName()+" y no se pudo guardar; actualízalo a mano");}
     }

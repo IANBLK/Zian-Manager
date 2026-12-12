@@ -26,7 +26,7 @@ class TwitchPlatformTest {
             var q = ex.getRequestURI().getQuery(); seen.add("users " + q + " " + ex.getRequestHeaders().getFirst("Authorization"));
             reply(ex, 200, q == null ? "{\"data\":[{\"id\":\"7\",\"login\":\"ZianBot\"}]}" : "{\"data\":[{\"id\":\"9\",\"login\":\"zianblk\"},{\"id\":\"10\",\"login\":\"otro\"}]}");
         });
-        server.createContext("/helix/chatters", ex -> {
+        server.createContext("/helix/chat/chatters", ex -> {
             var q = ex.getRequestURI().getQuery(); seen.add("chatters " + q);
             if (q.contains("broadcaster_id=10")) { reply(ex, 403, "{\"status\":403,\"message\":\"The user in moderator_id is not one of the broadcaster's moderators.\"}"); return; }
             reply(ex, 200, q.contains("after=c1") ? "{\"data\":[{\"user_id\":\"3\",\"user_login\":\"tres\"}],\"pagination\":{}}" : "{\"data\":[{\"user_id\":\"1\",\"user_login\":\"uno\"},{\"user_id\":\"2\",\"user_login\":\"dos\"}],\"pagination\":{\"cursor\":\"c1\"}}");

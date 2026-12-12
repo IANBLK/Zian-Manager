@@ -144,7 +144,7 @@ public final class TwitchPlatform implements StreamPlatform{
   try{
    loadBot();String broadcasterId=idOf(channel),moderator=bot.user();var out=new ArrayList<Chatter>();String cursor=null;
    for(int page=0;page<50;page++){
-    var o=bot.get("/chatters?broadcaster_id="+q(broadcasterId)+"&moderator_id="+q(moderator)+"&first=1000"+(cursor==null?"":"&after="+q(cursor)));
+    var o=bot.get("/chat/chatters?broadcaster_id="+q(broadcasterId)+"&moderator_id="+q(moderator)+"&first=1000"+(cursor==null?"":"&after="+q(cursor)));
     for(var e:data(o)){var c=e.getAsJsonObject();out.add(new Chatter(c.get("user_id").getAsString(),c.get("user_login").getAsString()));}
     cursor=o.has("pagination")&&o.getAsJsonObject("pagination").has("cursor")?o.getAsJsonObject("pagination").get("cursor").getAsString():null;
     if(cursor==null||cursor.isEmpty())break;

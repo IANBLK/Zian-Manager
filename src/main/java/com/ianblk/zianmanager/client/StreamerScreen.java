@@ -16,10 +16,10 @@ public final class StreamerScreen extends QuestScreenBase{
  @Override protected void init(){layout();
   boolean on=flag("enabled");
   button(left+12,top+62,w-24,on?Ui.t("Modo streamer: activado"):Ui.t("Modo streamer: apagado"),Ui.t("Enciende o apaga la conexión con Twitch, el tiempo de visualización y los premios. Al apagarlo no se pierde nada de lo guardado."),()->send("enabled",""+!on));
-  int labelEnd=left+12+font.width(Ui.t("Probabilidad del drop (%)"))+8;
+  int labelEnd=left+12+font.width(Ui.t("Probabilidad del drop (porcentaje)"))+8;
   box(labelEnd,top+88,40,"30",Ui.t("Minutos de directo que hay que ver para ganar premios, de 1 a 1440 (por defecto 30). Escribe el número y pulsa OK."),interval,4,v->interval=v).setFilter(s->s.matches("\\d*"));
   button(labelEnd+44,top+88,32,"OK",Ui.t("Guarda el intervalo."),()->send("interval",interval));
-  box(labelEnd,top+112,40,"100",Ui.t("Probabilidad, de 1 a 100 %, de que caiga el drop sorteado cada vez que se completa un intervalo (por defecto 100). Los premios fijos caen siempre."),chance,3,v->chance=v).setFilter(s->s.matches("\\d*"));
+  box(labelEnd,top+112,40,"100",Ui.t("Probabilidad de 1 a 100 de que caiga el drop sorteado cada vez que se completa un intervalo (por defecto 100). Los premios fijos caen siempre."),chance,3,v->chance=v).setFilter(s->s.matches("\\d*"));
   button(labelEnd+44,top+112,32,"OK",Ui.t("Guarda la probabilidad."),()->send("chance",chance));
   int half=(w-30)/2;boolean announce=flag("announce"),night=flag("night");
   button(left+12,top+138,half,announce?Ui.t("Aviso de directo: sí"):Ui.t("Aviso de directo: no"),Ui.t("Avisa en el chat del servidor cuando un canal vigilado empieza el directo."),()->send("announce",""+!announce));
@@ -38,7 +38,7 @@ public final class StreamerScreen extends QuestScreenBase{
   boolean error=data.get("state").getAsString().equals("ERROR");String detail=data.get("detail").getAsString();
   g.drawString(font,font.plainSubstrByWidth(Ui.t("Conexión con Twitch: %s",state)+(detail.isEmpty()?"":" · "+detail),w-24),left+12,top+48,error?0xFFFF7777:0xFF8FE88F);
   g.drawString(font,Ui.t("Intervalo (minutos)"),left+12,top+94,0xFFDDDDDD);
-  g.drawString(font,Ui.t("Probabilidad del drop (%)"),left+12,top+118,0xFFDDDDDD);
+  g.drawString(font,Ui.t("Probabilidad del drop (porcentaje)"),left+12,top+118,0xFFDDDDDD);
   String live=data.get("live").getAsString();
   g.drawString(font,font.plainSubstrByWidth(Ui.t("Canal principal: %s · canales vigilados: %s · vinculados: %s",data.get("channel").getAsString(),data.get("channels").getAsInt(),data.get("links").getAsInt()),w-24),left+12,top+190,0xFFAAAAAA);
   g.drawString(font,font.plainSubstrByWidth(live.isEmpty()?Ui.t("Ningún canal en directo."):Ui.t("En directo: %s",live),w-24),left+12,top+202,live.isEmpty()?0xFFAAAAAA:0xFFD9A6FF);

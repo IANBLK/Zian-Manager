@@ -31,7 +31,7 @@ Criterio de Claude (Ian deja estas decisiones a su criterio):
 - [x] 3. Runtime: sondeo cada 60 s fuera del hilo principal, aviso de directo, visión nocturna del streamer, entrega al conectar y en el momento.
 - [x] 4. Comandos con `.requires` explícito (`zianmanager.streamer` para jugadores, `zianmanager.admin.streamer` para admin; comandos solo OP4 con el nodo de la lista blanca).
 - [x] 5. GUI OP (ResponsiveScreen, ZianTheme): activar, intervalo, aviso, visión nocturna, lista de drops (ítem de la mano, comando elegido de la lista blanca), estado de la conexión.
-- [ ] 6. Idiomas es_es/en_us/es_mx (el es_es existente no cambia).
+- [x] 6. Idiomas es_es/en_us/es_mx (el es_es existente no cambia).
 - [ ] 7. Pruebas (vinculación por código, cola a desconectados, reinicios), banco `todo` Youer y NeoForge, guion de cliente, `carga`, capturas, revisor, PR con pruebas manuales con Twitch real.
 
 ## Ampliación de Ian, 12-12-2026

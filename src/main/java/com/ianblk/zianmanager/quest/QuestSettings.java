@@ -21,6 +21,7 @@ public final class QuestSettings{
   int n=json.get("maxActive").getAsInt();if(n<MIN_MAX_ACTIVE||n>MAX_MAX_ACTIVE)throw new IllegalArgumentException("maxActive fuera de rango");
   return n;
  }
+ public int parseBackup(String json)throws NickException{try{return parse(JsonParser.parseString(json).getAsJsonObject());}catch(RuntimeException error){throw new NickException(NickProblem.of("zianmanager.nick.err.file_corrupt",CORRUPT,NAME),error);}}
  public int maxActive(){return maxActive;}
  public NickProblem blocked(){return blocked;}
  public String toJson(){return toJson(maxActive);}

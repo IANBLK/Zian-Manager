@@ -56,10 +56,11 @@ public final class QuestService{
  /** Restaura la copia más reciente de misiones o de la lista blanca y la consume. Nunca deja una misión con un comando que ya no está permitido. */
  public void undo(NickService.Actor actor,boolean op4)throws NickException{
   Optional<NickHistory.Backup> latest;
-  try{latest=history.latest(Set.of(QuestStore.NAME,CommandList.NAME));}catch(IOException error){throw new NickException(NickProblem.of("zianmanager.nick.err.backup","No se pudo usar la copia previa de %s; no se cambió nada. Revisa el disco y los permisos.","copias"),error);}
+  try{latest=history.latest(Set.of(QuestStore.NAME,CommandList.NAME,QuestSettings.NAME));}catch(IOException error){throw new NickException(NickProblem.of("zianmanager.nick.err.backup","No se pudo usar la copia previa de %s; no se cambió nada. Revisa el disco y los permisos.","copias"),error);}
   if(latest.isEmpty())throw error("zianmanager.nick.err.nothing_to_undo","No hay ningún cambio que deshacer.");
   var b=latest.get();
-  if(b.name().equals(CommandList.NAME)){
+  if(b.name().equals(QuestSettings.NAME))settings.set(settings.parseBackup(b.content()));
+  else if(b.name().equals(CommandList.NAME)){
    if(!op4)throw needOp4();commands.requireWritable();var next=commands.parseBackup(b.content());
    for(var q:store.all().values())for(var c:q.commands())if(!next.contains(c))throw error("zianmanager.quest.err.cmd_in_use","No se puede quitar: lo usan las misiones %s. Quita antes esa recompensa.",q.id());
    commands.replace(next);

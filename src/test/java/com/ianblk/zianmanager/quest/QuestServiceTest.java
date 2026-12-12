@@ -97,6 +97,17 @@ class QuestServiceTest {
         assertEquals("zianmanager.nick.err.nothing_to_undo", assertThrows(NickException.class, () -> s.undo(actor, false)).problem().key());
     }
 
+    @Test void undoRestoresMaxActiveSetting() throws Exception {
+        var s = service();
+        s.setMaxActive(actor, 5);
+        s.setMaxActive(actor, 20);
+        s.undo(actor, false);
+        assertEquals(5, s.settings().maxActive());
+        assertEquals(5, service().settings().maxActive());
+        s.undo(actor, false);
+        assertEquals(10, s.settings().maxActive());
+    }
+
     @Test void undoOfWhitelistNeedsOp4AndNeverOrphansACommand() throws Exception {
         var s = service();
         s.addCommand(actor, "say a", true);

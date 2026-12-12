@@ -35,8 +35,9 @@ final class QuestAdmin{
   try{
    if(arm&&!confirmed(actor.uuid(),op,arg))return new NickRuntime.Outcome('w',NickProblem.of("zianmanager.quest.cmd.confirm","Esto cambia datos de misiones (%s). Repite la orden en 30 segundos para confirmar.",op.equals("undo")?"deshacer":arg));
    switch(op){
-    case "delete"->{s.delete(actor,arg);audit(actor,op,"DONE",arg);return done("zianmanager.quest.cmd.deleted","Misión %s borrada.",arg);}
-    case "undo"->{s.undo(actor,op4);audit(actor,op,"DONE","-");return done("zianmanager.quest.cmd.undone","Último cambio de misiones o de la lista blanca deshecho.");}
+    case "delete"->{s.delete(actor,arg);audit(actor,op,"DONE",arg);QuestRuntime.cancelledOnline();return done("zianmanager.quest.cmd.deleted","Misión %s borrada.",arg);}
+    case "undo"->{s.undo(actor,op4);audit(actor,op,"DONE","-");QuestRuntime.cancelledOnline();return done("zianmanager.quest.cmd.undone","Último cambio de misiones o de la lista blanca deshecho.");}
+    case "max_active"->{int n;try{n=Integer.parseInt(arg.trim());}catch(NumberFormatException error){throw QuestService.error("zianmanager.quest.err.max_active","El máximo de misiones activas debe estar entre 1 y 50 (por defecto 10).");}s.setMaxActive(actor,n);audit(actor,op,"DONE",arg);return done("zianmanager.quest.cmd.max_active","Máximo de misiones activas por jugador: %s.",n);}
     case "cmd_add"->{s.addCommand(actor,arg,op4);audit(actor,op,"DONE",arg);return done("zianmanager.quest.cmd.cmd_added","Comando añadido a la lista blanca.");}
     case "cmd_remove"->{s.removeCommand(actor,arg,op4);audit(actor,op,"DONE",arg);return done("zianmanager.quest.cmd.cmd_removed","Comando quitado de la lista blanca.");}
     default->throw new IllegalArgumentException(op);
@@ -69,7 +70,7 @@ final class QuestAdmin{
    var rows=new ArrayList<>(s.store().all().values());rows.sort(Comparator.comparing(q->q.name().toLowerCase(Locale.ROOT)));
    int pages=Math.max(1,(rows.size()+PAGE-1)/PAGE);page=Math.max(0,Math.min(page,pages-1));
    for(int i=page*PAGE;i<Math.min(rows.size(),(page+1)*PAGE);i++){var q=rows.get(i);var o=new JsonObject();o.addProperty("id",q.id());o.addProperty("name",q.name());o.addProperty("steps",q.steps().size());o.addProperty("repeatable",q.repeatable());o.addProperty("npc",npcName(q.startNpc()));list.add(o);}
-   out.addProperty("page",page);out.addProperty("pages",pages);out.addProperty("total",rows.size());
+   out.addProperty("page",page);out.addProperty("pages",pages);out.addProperty("total",rows.size());out.addProperty("maxActive",s.settings().maxActive());out.addProperty("maxDefault",QuestSettings.DEFAULT_MAX_ACTIVE);
    if(problem==null&&s.store().blocked()!=null){problem=s.store().blocked();kind='e';}
   }else if(type.equals("quest")){
    var existing=id.isEmpty()?null:s.store().get(id);
@@ -106,6 +107,7 @@ final class QuestAdmin{
    }
    case "delete"->{if(!type.equals("quest")||id.isEmpty())throw new IllegalArgumentException("Acción inválida");outcome=execute(actor,op4,"delete",id,false);next=outcome.ok()?"quests":"quest";nextId=outcome.ok()?"":id;}
    case "undo"->{if(!Set.of("quests","questwl").contains(type))throw new IllegalArgumentException("Acción inválida");outcome=execute(actor,op4,"undo","",true);nextId="";}
+   case "max_active"->{if(!type.equals("quests"))throw new IllegalArgumentException("Acción inválida");outcome=execute(actor,op4,"max_active",f.has("max")&&f.get("max").isJsonPrimitive()?f.get("max").getAsString():"",false);nextId="";}
    case "cmd_add","cmd_remove"->{if(!type.equals("questwl")&&!type.equals("quest"))throw new IllegalArgumentException("Acción inválida");outcome=execute(actor,op4,operation,text,true);next="questwl";nextId="";}
    default->throw new IllegalArgumentException("Acción inválida");
   }

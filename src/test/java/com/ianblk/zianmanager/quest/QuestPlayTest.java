@@ -29,7 +29,7 @@ class QuestPlayTest {
     QuestPlay play(Quest... quests) throws Exception {
         var store = new QuestStore(dir.resolve("quests.json"));
         for (var q : quests) store.put(q);
-        return new QuestPlay(store, new QuestProgress(dir.resolve("data/quest_progress.json")));
+        return new QuestPlay(store, new QuestProgress(dir.resolve("data/quest_progress")));
     }
 
     @Test void fullFlowWithAtomicDelivery() throws Exception {
@@ -87,8 +87,8 @@ class QuestPlayTest {
         p.start(me, "q", "a", 0);
         p.advance(me, "q", "a", bag, 0);
         /* un directorio ocupa el lugar del archivo: la escritura falla */
-        Files.delete(dir.resolve("data/quest_progress.json"));
-        Files.createDirectories(dir.resolve("data/quest_progress.json/x"));
+        Files.delete(dir.resolve("data/quest_progress/" + me + ".json"));
+        Files.createDirectories(dir.resolve("data/quest_progress/" + me + ".json/x"));
         var result = p.advance(me, "q", "b", bag, 1);
         assertFalse(result.ok());
         assertEquals(3, bag.count("minecraft:bread"));
@@ -120,8 +120,8 @@ class QuestPlayTest {
         var q = new Quest("s", "S", "a", List.of(new Quest.Step("a", "", List.of())), List.of(Quest.Reward.item("minecraft:diamond", 1)), false, 0);
         var p = play(q);
         p.start(me, "s", "a", 0);
-        Files.delete(dir.resolve("data/quest_progress.json"));
-        Files.createDirectories(dir.resolve("data/quest_progress.json/x"));
+        Files.delete(dir.resolve("data/quest_progress/" + me + ".json"));
+        Files.createDirectories(dir.resolve("data/quest_progress/" + me + ".json/x"));
         var r = p.advance(me, "s", "a", new FakeBag(), 1);
         assertFalse(r.ok());
         assertNull(r.completed());
@@ -155,22 +155,89 @@ class QuestPlayTest {
     @Test void progressSurvivesRestartAndIsPerPlayer() throws Exception {
         var p = play(quest(false, 0));
         p.start(me, "q", "a", 5);
-        var again = new QuestProgress(dir.resolve("data/quest_progress.json"));
+        var again = new QuestProgress(dir.resolve("data/quest_progress"));
         assertEquals(0, again.get(me).active().get("q").step());
         assertTrue(again.get(UUID.randomUUID()).active().isEmpty());
-        assertTrue(Files.readString(dir.resolve("data/quest_progress.json")).contains("\"version\": 1"));
+        assertTrue(Files.readString(dir.resolve("data/quest_progress/" + me + ".json")).contains("\"version\": 1"));
+        assertEquals(1, Files.list(dir.resolve("data/quest_progress")).count());
     }
 
-    @Test void corruptOrFutureProgressFailsClosed() throws Exception {
-        Files.createDirectories(dir.resolve("data"));
-        Files.writeString(dir.resolve("data/quest_progress.json"), "{\"version\":2,\"players\":{}}");
+    @Test void corruptOrFutureProgressBlocksOnlyThatPlayer() throws Exception {
+        var other = UUID.randomUUID();
+        Files.createDirectories(dir.resolve("data/quest_progress"));
+        var future = dir.resolve("data/quest_progress/" + me + ".json");
+        Files.writeString(future, "{\"version\":2,\"active\":{}}");
+        Files.writeString(dir.resolve("data/quest_progress/" + other + ".json"), "[1,");
         var p = play(quest(false, 0));
-        assertNotNull(p.progress().blocked());
+        var third = UUID.randomUUID();
+        assertNotNull(p.progress().blocked(me));
+        assertNotNull(p.progress().blocked(other));
+        assertNull(p.progress().blocked(third));
         assertTrue(p.offers(me, "a", 0).isEmpty());
         assertFalse(p.start(me, "q", "a", 0).ok());
-        assertEquals("{\"version\":2,\"players\":{}}", Files.readString(dir.resolve("data/quest_progress.json")));
-        Files.writeString(dir.resolve("data/quest_progress.json"), "[1,");
-        assertNotNull(new QuestProgress(dir.resolve("data/quest_progress.json")).blocked());
+        assertFalse(p.start(other, "q", "a", 0).ok());
+        assertTrue(p.start(third, "q", "a", 0).ok());
+        assertEquals("{\"version\":2,\"active\":{}}", Files.readString(future));
+    }
+
+    @Test void legacySingleFileIsMigratedOnce() throws Exception {
+        var legacy = dir.resolve("data/quest_progress.json");
+        Files.createDirectories(dir.resolve("data"));
+        Files.writeString(legacy, "{\"version\":1,\"players\":{\"" + me + "\":{\"active\":{\"q\":{\"step\":1,\"since\":7}},\"done\":{\"z\":{\"count\":2,\"last\":9}}}}}");
+        var progress = new QuestProgress(dir.resolve("data/quest_progress"), legacy);
+        assertEquals(1, progress.get(me).active().get("q").step());
+        assertEquals(2, progress.get(me).done().get("z").count());
+        assertFalse(Files.exists(legacy));
+        assertTrue(Files.exists(dir.resolve("data/quest_progress.json.migrated")));
+        assertEquals(1, new QuestProgress(dir.resolve("data/quest_progress"), legacy).get(me).active().get("q").step());
+    }
+
+    @Test void removedStepsMoveThePlayerToTheLastExistingOne() throws Exception {
+        var long3 = new Quest("q", "Misión", "a", List.of(new Quest.Step("a", "", List.of()), new Quest.Step("b", "", List.of()), new Quest.Step("c", "", List.of())), List.of(), false, 0);
+        var p = play(long3);
+        p.start(me, "q", "a", 0);
+        p.advance(me, "q", "a", new FakeBag(), 1);
+        p.advance(me, "q", "b", new FakeBag(), 2);
+        assertEquals(2, p.progress().get(me).active().get("q").step());
+        p.store().put(quest(false, 0));
+        assertEquals("b", p.store().get("q").steps().get(QuestPlay.stepOf(p.store().get("q"), p.progress().get(me).active().get("q"))).npc());
+        assertEquals(1, p.offers(me, "b", 0).get(0).step());
+        assertTrue(p.advance(me, "q", "b", fullBag(), 3).completed() != null);
+    }
+
+    FakeBag fullBag() { var b = new FakeBag(); b.items.put("minecraft:bread", 9); b.items.put("minecraft:iron_ingot", 9); return b; }
+
+    @Test void deletedQuestIsCancelledWithoutReward() throws Exception {
+        var p = play(quest(false, 0));
+        p.start(me, "q", "a", 0);
+        assertTrue(p.cancelOrphans(me).isEmpty());
+        p.store().remove("q");
+        assertEquals(List.of("q"), p.cancelOrphans(me));
+        assertTrue(p.progress().get(me).active().isEmpty());
+        assertTrue(p.progress().get(me).done().isEmpty());
+        assertTrue(p.cancelOrphans(me).isEmpty());
+    }
+
+    @Test void blockedQuestFileNeverCancelsProgress() throws Exception {
+        var store = new QuestStore(dir.resolve("quests.json"));
+        store.put(quest(false, 0));
+        var p = new QuestPlay(store, new QuestProgress(dir.resolve("data/quest_progress")));
+        p.start(me, "q", "a", 0);
+        Files.writeString(dir.resolve("quests.json"), "{\"version\":9}");
+        var broken = new QuestPlay(new QuestStore(dir.resolve("quests.json")), new QuestProgress(dir.resolve("data/quest_progress")));
+        assertTrue(broken.cancelOrphans(me).isEmpty());
+        assertEquals(1, broken.progress().get(me).active().size());
+    }
+
+    @Test void activeQuestsAreCapped() throws Exception {
+        var store = new QuestStore(dir.resolve("quests.json"));
+        for (var id : List.of("q1", "q2", "q3")) store.put(new Quest(id, id, "a", List.of(new Quest.Step("b", "", List.of())), List.of(), false, 0));
+        var p = new QuestPlay(store, new QuestProgress(dir.resolve("data/quest_progress")), () -> 2);
+        assertTrue(p.start(me, "q1", "a", 0).ok());
+        assertTrue(p.start(me, "q2", "a", 0).ok());
+        assertEquals("zianmanager.quest.play.too_many", p.start(me, "q3", "a", 0).problem().key());
+        p.advance(me, "q1", "b", new FakeBag(), 1);
+        assertTrue(p.start(me, "q3", "a", 2).ok());
     }
 
     @Test void adminResetLetsTheQuestRunAgain() throws Exception {

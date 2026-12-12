@@ -9,12 +9,13 @@ import java.util.function.Predicate;
 public final class QuestService{
  /** Qué NPC y objetos existen hoy (lo aporta el mod). */
  public record Env(Predicate<String> npcExists,Predicate<String> itemExists){}
- private final QuestStore store;private final CommandList commands;private final NickHistory history;
+ private final QuestStore store;private final CommandList commands;private final QuestSettings settings;private final NickHistory history;
  public QuestService(Path questsFile,Path commandsFile,Path backups,Path log,LongSupplier clock){
-  store=new QuestStore(questsFile);commands=new CommandList(commandsFile);history=new NickHistory(backups,log,clock,"misiones");
+  store=new QuestStore(questsFile);commands=new CommandList(commandsFile);settings=new QuestSettings(questsFile.resolveSibling(QuestSettings.NAME));history=new NickHistory(backups,log,clock,"misiones");
  }
  public QuestStore store(){return store;}
  public CommandList commands(){return commands;}
+ public QuestSettings settings(){return settings;}
  public static NickException error(String key,String fallback,Object... args){return new NickException(NickProblem.of(key,fallback,args));}
  private static NickException needOp4(){return error("zianmanager.quest.err.need_op4","Solo un OP de nivel 4 puede cambiar la lista blanca o las recompensas de tipo comando.");}
  public List<NickProblem> validate(Quest q,Env env){return QuestRules.validate(q,new QuestRules.Context(env.npcExists(),env.itemExists(),commands::allowed));}
@@ -41,6 +42,9 @@ public final class QuestService{
  public void addCommand(NickService.Actor actor,String command,boolean op4)throws NickException{
   if(!op4)throw needOp4();commands.requireWritable();
   change(actor,CommandList.NAME,commands.toJson(),"añadir comando a la lista blanca: "+command,()->commands.add(command));
+ }
+ public void setMaxActive(NickService.Actor actor,int n)throws NickException{
+  change(actor,QuestSettings.NAME,settings.toJson(),"máximo de misiones activas por jugador: "+n,()->settings.set(n));
  }
  /** Ids de las misiones que usan ese comando. */
  public List<String> usedBy(String command){return store.all().values().stream().filter(q->q.commands().contains(command)).map(Quest::id).sorted().toList();}

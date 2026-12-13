@@ -27,7 +27,7 @@ final class StreamerAdmin{
   return StreamerConfig.Drop.item(id,weight,str(f,"item").trim(),num(f,"count","zianmanager.streamer.err.drop_bad","Un premio no es válido: usa un objeto o un comando de la lista blanca, con peso de 1 a 1000 y cantidad de 1 a 2304."));
  }
  /** La configuración resultante de aplicar la operación y el resumen para el historial. */
- private static Map.Entry<StreamerConfig,String> change(StreamerConfig c,String op,JsonObject f)throws NickException{
+ static Map.Entry<StreamerConfig,String> change(StreamerConfig c,String op,JsonObject f)throws NickException{
   switch(op){
    case "enabled":{boolean v=bool(f);return Map.entry(c.with(v,c.intervalMinutes(),c.announce(),c.nightVision()),v?"activar el modo streamer":"desactivar el modo streamer");}
    case "interval":{int n=num(f,"value","zianmanager.streamer.err.interval","El intervalo debe estar entre 1 y 1440 minutos (por defecto 30).");return Map.entry(c.with(c.enabled(),n,c.announce(),c.nightVision()),"intervalo de "+n+" minutos");}
@@ -111,7 +111,7 @@ final class StreamerAdmin{
    }
    int pages=Math.max(1,(rows.size()+PAGE-1)/PAGE);page=Math.max(0,Math.min(page,pages-1));
    for(int i=page*PAGE;i<Math.min(rows.size(),(page+1)*PAGE);i++)list.add(rows.get(i));
-   out.addProperty("list",which);out.addProperty("page",page);out.addProperty("pages",pages);out.addProperty("total",rows.size());
+   out.addProperty("list",which);out.addProperty("page",page);out.addProperty("pages",pages);out.addProperty("total",rows.size());out.addProperty("weightTotal",cfg.drops().stream().mapToInt(StreamerConfig.Drop::weight).sum());
    var cmds=new JsonArray();var quests=QuestRuntime.service();if(quests!=null)quests.commands().commands().forEach(cmds::add);out.add("commands",cmds);
    out.addProperty("canCommands",ManagerPermissions.allowsQuestCommands(player.createCommandSourceStack()));
    if(problem==null&&m.store().blocked()!=null){problem=m.store().blocked();kind='e';}
@@ -123,7 +123,7 @@ final class StreamerAdmin{
   require(player);var actor=NickRuntime.actor(player.createCommandSourceStack());boolean op4=ManagerPermissions.allowsQuestCommands(player.createCommandSourceStack());
   for(var e:f.entrySet())if(!e.getValue().isJsonPrimitive()||e.getValue().getAsString().length()>CommandList.MAX_LENGTH+1)throw new TranslatableException("zianmanager.error.text_too_long","Texto demasiado largo");
   boolean listScreen=type.equals("streamerlist");
-  if(!(listScreen?Set.of("add","remove"):Set.of("enabled","interval","chance","announce","night","undo")).contains(operation))throw new IllegalArgumentException("Acción inválida");
+  if(!(listScreen?Set.of("add","remove","weight"):Set.of("enabled","interval","chance","announce","night","undo")).contains(operation))throw new IllegalArgumentException("Acción inválida");
   var outcome=execute(actor,op4,operation,f);
   pending.put(player.getUUID(),outcome);
   ManagerRuntime.get().view(player,type,listScreen?(f.has("list")?f.get("list").getAsString():"drops")+"|0":"",null,"");

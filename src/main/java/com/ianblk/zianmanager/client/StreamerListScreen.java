@@ -13,13 +13,15 @@ public final class StreamerListScreen extends QuestScreenBase{
  private static String titleOf(String which){return switch(which){case "fixed"->Ui.t("Premios fijos");case "redemptions"->Ui.t("Canjes de puntos");default->Ui.t("Drops con sorteo");};}
  private String describe(JsonObject e){
   String reward=e.get("kind").getAsString().equals("command")?Ui.t("comando: %s",e.get("command").getAsString()):Ui.t("%s × %s",number(e.get("count").getAsInt()),itemName(e.get("item").getAsString()).getString());
-  return which.equals("redemptions")?e.get("title").getAsString()+" → "+reward:which.equals("drops")?Ui.t("peso %s",e.get("weight").getAsInt())+" · "+reward:reward;
+  return which.equals("redemptions")?e.get("title").getAsString()+" → "+reward:which.equals("drops")?Ui.t("peso %s",e.get("weight").getAsInt())+" ("+String.format(java.util.Locale.ROOT,"%.1f %%",100.0*e.get("weight").getAsInt()/Math.max(1,data.get("weightTotal").getAsInt()))+") · "+reward:reward;
  }
  private void add(JsonObject f){f.addProperty("list",which);if(which.equals("drops"))f.addProperty("weight",weight);if(which.equals("redemptions"))f.addProperty("title",title);PacketDistributor.sendToServer(new ManagerNetwork.Action(token,"add",f.toString()));}
  @Override protected void init(){layout();
   var entries=data.getAsJsonArray("entries");
-  for(int i=0;i<entries.size();i++){var e=entries.get(i).getAsJsonObject();String id=e.get("id").getAsString();String text=describe(e);boolean cmd=e.get("kind").getAsString().equals("command");
-   button(left+12,top+46+i*22,w-24,fit(text,w-40),Ui.t("Pulsa para quitar esta entrada."),()->confirm(Ui.t("¿Quitar entrada?"),text,()->{var f=new JsonObject();f.addProperty("list",which);f.addProperty("id",id);PacketDistributor.sendToServer(new ManagerNetwork.Action(token,"remove",f.toString()));})).active=!cmd||can;}
+  for(int i=0;i<entries.size();i++){var e=entries.get(i).getAsJsonObject();String id=e.get("id").getAsString();String text=describe(e);boolean cmd=e.get("kind").getAsString().equals("command");boolean weighted=which.equals("drops");int rowW=weighted?w-24-56:w-24;int wt=weighted?e.get("weight").getAsInt():0;
+   button(left+12,top+46+i*22,rowW,fit(text,rowW-16),Ui.t("Pulsa para quitar esta entrada."),()->confirm(Ui.t("¿Quitar entrada?"),text,()->{var f=new JsonObject();f.addProperty("list",which);f.addProperty("id",id);PacketDistributor.sendToServer(new ManagerNetwork.Action(token,"remove",f.toString()));})).active=!cmd||can;
+   if(weighted){button(left+w-12-52,top+46+i*22,24,"−",Ui.t("Baja el peso de este premio (Mayús: de 10 en 10): sale menos a menudo."),()->weight(id,wt-(hasShiftDown()?10:1))).active=wt>1&&(!cmd||can);button(left+w-12-24,top+46+i*22,24,"+",Ui.t("Sube el peso de este premio (Mayús: de 10 en 10): sale más a menudo."),()->weight(id,wt+(hasShiftDown()?10:1))).active=wt<1000&&(!cmd||can);}}
+
   int page=data.get("page").getAsInt(),pages=data.get("pages").getAsInt();
   button(left+12,top+254,30,"<",Ui.t("Página anterior."),()->request(page-1)).active=page>0;
   button(left+46,top+254,30,">",Ui.t("Página siguiente."),()->request(page+1)).active=page+1<pages;
@@ -33,6 +35,7 @@ public final class StreamerListScreen extends QuestScreenBase{
   button(left+w-12-124,top+206,124,Ui.t("Añadir comando"),can?Ui.t("Añade el comando elegido como premio. Solo un OP de nivel 4 puede hacerlo."):Ui.t("Solo un OP de nivel 4 puede cambiar los comandos."),()->{var f=new JsonObject();f.addProperty("command",commands.get(Math.floorMod(pick,commands.size())).getAsString());add(f);}).active=!commands.isEmpty()&&can;
   button(left+w-88,top+254,76,Ui.t("Volver"),Ui.t("Vuelve a la pantalla del streamer."),this::onClose);
  }
+ private void weight(String id,int value){var f=new JsonObject();f.addProperty("list",which);f.addProperty("id",id);f.addProperty("weight",Math.max(1,Math.min(1000,value)));PacketDistributor.sendToServer(new ManagerNetwork.Action(token,"weight",f.toString()));}
  private void request(int page){PacketDistributor.sendToServer(new ManagerNetwork.Request("streamerlist",which+"|"+Math.max(0,page)));}
  @Override public void onClose(){PacketDistributor.sendToServer(new ManagerNetwork.Request("streamer",""));}
  @Override protected void renderCanvas(GuiGraphics g,int mx,int my,float dt){panel(g,left,top,w,h);

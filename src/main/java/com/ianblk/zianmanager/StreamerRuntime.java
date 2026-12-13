@@ -128,14 +128,14 @@ public final class StreamerRuntime{
  }
  /** Aviso de directo: título, botón que abre el directo y, si hay premios, cada cuánto se ganan y un botón para vincularse. */
  static Component liveAnnounce(String channel,StreamerConfig cfg){
-  String url="https://twitch.tv/"+channel;var bar=Component.literal("▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬").withStyle(ChatFormatting.DARK_PURPLE);
-  var out=Component.empty().append(bar).append("\n")
-   .append(Component.translatableWithFallback("zianmanager.streamer.live.title","● EN DIRECTO").withStyle(ChatFormatting.RED,ChatFormatting.BOLD)).append(" ")
-   .append(Component.translatableWithFallback("zianmanager.streamer.live.line","%s está en directo en Twitch",Component.literal(channel).withStyle(ChatFormatting.WHITE,ChatFormatting.BOLD)).withStyle(ChatFormatting.LIGHT_PURPLE)).append("\n")
-   .append(Component.translatableWithFallback("zianmanager.streamer.live.watch","[▶ Ver el directo]").withStyle(st->st.withColor(ChatFormatting.AQUA).withUnderlined(true).withClickEvent(new ClickEvent(ClickEvent.Action.OPEN_URL,url)).withHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT,Component.translatableWithFallback("zianmanager.streamer.live.watch_hover","Abrir %s",url)))));
-  if(!cfg.drops().isEmpty()||!cfg.fixed().isEmpty())out.append("\n")
-   .append(Component.translatableWithFallback("zianmanager.streamer.live.drops","Mira el directo y gana premios cada %s min.",""+cfg.intervalMinutes()).withStyle(ChatFormatting.GOLD)).append(" ")
-   .append(Component.translatableWithFallback("zianmanager.streamer.live.link","[Vincular cuenta]").withStyle(st->st.withColor(ChatFormatting.GREEN).withClickEvent(new ClickEvent(ClickEvent.Action.SUGGEST_COMMAND,"/zianmanager streamer vincular")).withHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT,Component.translatableWithFallback("zianmanager.streamer.live.link_hover","Pulsa para escribir /zianmanager streamer vincular y después pon el código en el chat de Twitch")))));
+  String url="https://twitch.tv/"+channel,pad="   ";var bar=Component.literal("▬".repeat(58)).withStyle(ChatFormatting.DARK_PURPLE);
+  var out=Component.empty().append(bar).append("\n"+pad)
+   .append(Component.translatableWithFallback("zianmanager.streamer.live.title","● EN DIRECTO").withStyle(ChatFormatting.RED,ChatFormatting.BOLD)).append("\n"+pad)
+   .append(Component.translatableWithFallback("zianmanager.streamer.live.line","%s está en directo en Twitch",Component.literal(channel).withStyle(ChatFormatting.WHITE,ChatFormatting.BOLD)).withStyle(ChatFormatting.LIGHT_PURPLE)).append("\n \n"+pad)
+   .append(Component.translatableWithFallback("zianmanager.streamer.live.watch","[ ▶ Ver el directo ]").withStyle(st->st.withColor(ChatFormatting.AQUA).withClickEvent(new ClickEvent(ClickEvent.Action.OPEN_URL,url)).withHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT,Component.translatableWithFallback("zianmanager.streamer.live.watch_hover","Abrir %s",url)))));
+  if(!cfg.drops().isEmpty()||!cfg.fixed().isEmpty())out.append("     ")
+   .append(Component.translatableWithFallback("zianmanager.streamer.live.link","[ Vincular cuenta ]").withStyle(st->st.withColor(ChatFormatting.GREEN).withClickEvent(new ClickEvent(ClickEvent.Action.SUGGEST_COMMAND,"/zianmanager streamer vincular")).withHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT,Component.translatableWithFallback("zianmanager.streamer.live.link_hover","Pulsa para escribir /zianmanager streamer vincular y después pon el código en el chat de Twitch")))))
+   .append("\n"+pad).append(Component.translatableWithFallback("zianmanager.streamer.live.drops","Mira el directo y gana premios cada %s min.",""+cfg.intervalMinutes()).withStyle(ChatFormatting.GOLD));
   return out.append("\n").append(bar);
  }
  /** Visión nocturna infinita (sin partículas) para los streamers con el canal en directo; se quita solo la que puso este módulo. */

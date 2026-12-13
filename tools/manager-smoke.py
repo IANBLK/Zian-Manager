@@ -50,7 +50,7 @@ def wait_for(process, log, text, timeout=600, offset=0):
     while time.monotonic() < deadline:
         content = log.read_text(encoding="utf-8", errors="replace") if log.exists() else ""
         tail = content[offset:]
-        if "native smoke FAILED" in tail or "Encountered an unexpected exception" in tail or "Display entityNot a string" in tail:
+        if "native smoke FAILED" in tail or "streamer smoke FAILED" in tail or "Encountered an unexpected exception" in tail or "Display entityNot a string" in tail:
             raise RuntimeError(tail[-12000:])
         if text in tail:
             return
@@ -61,7 +61,7 @@ def wait_for(process, log, text, timeout=600, offset=0):
 
 def run(pass_number):
     log = EVIDENCE / f"server-{pass_number}.log"
-    env = dict(os.environ, ZIANMANAGER_SMOKE="true")
+    env = dict(os.environ, ZIANMANAGER_SMOKE="true", ZIANMANAGER_STREAMER_SMOKE="true")
     gradle = str(ROOT / "gradlew.bat") if os.name == "nt" else "gradle"
     with log.open("w", encoding="utf-8") as output:
         command = [gradle, "--no-daemon", "runManagerSmoke", "-PsmokeDir="+str(GAME.relative_to(ROOT)).replace("\\","/")]
@@ -73,6 +73,7 @@ def run(pass_number):
         process = subprocess.Popen(command, cwd=ROOT, env=env, stdout=output, stderr=subprocess.STDOUT)
         try:
             wait_for(process, log, "native smoke passed:")
+            wait_for(process, log, "streamer smoke passed:")
             rcon("stop")
             process.wait(timeout=60)
             if process.returncode != 0:

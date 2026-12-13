@@ -18,7 +18,7 @@ public final class ManagerCommands {
     private void register(RegisterCommandsEvent event){event.getDispatcher().register(Commands.literal("zianmanager").requires(s->true)
         .executes(c->{var player=c.getSource().getPlayerOrException();if(ManagerPermissions.allows(c.getSource(),"admin",true))ManagerRuntime.get().request(player,"root","");else ManagerRuntime.get().worldTime().describe(player,null);return 1;})
         .then(NickCommands.node())
-        .then(QuestCommands.node()).then(QuestCommands.mine())
+        .then(QuestCommands.node()).then(QuestCommands.mine()).then(StreamerCommands.node())
         .then(SkinCommands.node())
         .then(Commands.literal("worldtime").requires(s->ManagerPermissions.allows(s,"admin",true)).then(Commands.argument("profile",StringArgumentType.word()).suggests((c,b)->SharedSuggestionProvider.suggest(ManagerRuntime.get().worldTime().profiles().keySet(),b))
          .then(Commands.literal("remove").then(Commands.argument("player",EntityArgument.player()).then(Commands.argument("minutes",IntegerArgumentType.integer(1,1440)).executes(c->{try{var p=EntityArgument.getPlayer(c,"player");var t=ManagerRuntime.get().worldTime().profile(StringArgumentType.getString(c,"profile"));long removed=t.removeTime(p,IntegerArgumentType.getInteger(c,"minutes"));ManagerRuntime.get().worldTime().refresh();c.getSource().sendSuccess(()->Component.translatableWithFallback("zianmanager.cmd.world_removed","Descontado: %s. Restante: %s",ZoneHolograms.countdown(removed*1000),ZoneHolograms.countdown(t.remaining(p)*1000)),true);return 1;}catch(Exception error){c.getSource().sendFailure(Messages.error(error,"zianmanager.error.unknown","Error inesperado"));return 0;}}))))

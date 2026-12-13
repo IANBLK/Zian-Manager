@@ -28,7 +28,7 @@ public final class NickRuntime{
   NickLog.warn=m->ZianManager.LOGGER.warn(m);NickLog.error=m->ZianManager.LOGGER.error(m);
   NeoForge.EVENT_BUS.addListener((ServerStartedEvent e)->start(e.getServer()));
   NeoForge.EVENT_BUS.addListener((ServerStoppedEvent e)->{service=null;names=null;server=null;armed.clear();NickAdmin.clearPending();});
-  NeoForge.EVENT_BUS.addListener((PlayerEvent.NameFormat e)->{var nick=e.getEntity().level().isClientSide()?com.ianblk.zianmanager.client.NickClient.nick(e.getEntity().getUUID()):nick(e.getEntity().getUUID());if(nick!=null)e.setDisplayname(net.minecraft.world.scores.PlayerTeam.formatNameForTeam(e.getEntity().getTeam(),Component.literal(nick)));});
+  NeoForge.EVENT_BUS.addListener((PlayerEvent.NameFormat e)->{var nick=e.getEntity().level().isClientSide()?com.ianblk.zianmanager.client.NickClient.nick(e.getEntity().getUUID()):nick(e.getEntity().getUUID());if(nick!=null)e.setDisplayname(Component.literal(nick));}); // sin equipo: getDisplayName ya pone el prefijo del equipo
   NeoForge.EVENT_BUS.addListener((PlayerEvent.TabListNameFormat e)->{var nick=nick(e.getEntity().getUUID());if(nick!=null)e.setDisplayName(net.minecraft.world.scores.PlayerTeam.formatNameForTeam(e.getEntity().getTeam(),Component.literal(nick)));});
   NeoForge.EVENT_BUS.addListener((PlayerEvent.PlayerLoggedInEvent e)->{if(e.getEntity() instanceof ServerPlayer p)loggedIn(p);});
   NeoForge.EVENT_BUS.addListener((PlayerEvent.PlayerLoggedOutEvent e)->NickAdmin.clearPending(e.getEntity().getUUID()));

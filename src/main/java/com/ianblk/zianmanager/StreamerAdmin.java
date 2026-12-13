@@ -27,7 +27,7 @@ final class StreamerAdmin{
   return StreamerConfig.Drop.item(id,weight,str(f,"item").trim(),num(f,"count","zianmanager.streamer.err.drop_bad","Un premio no es válido: usa un objeto o un comando de la lista blanca, con peso de 1 a 1000 y cantidad de 1 a 2304."));
  }
  /** La configuración resultante de aplicar la operación y el resumen para el historial. */
- static Map.Entry<StreamerConfig,String> change(StreamerConfig c,String op,JsonObject f)throws NickException{
+ static Map.Entry<StreamerConfig,String> change(StreamerConfig c,String op,JsonObject f,boolean op4)throws NickException{
   switch(op){
    case "enabled":{boolean v=bool(f);return Map.entry(c.with(v,c.intervalMinutes(),c.announce(),c.nightVision()),v?"activar el modo streamer":"desactivar el modo streamer");}
    case "interval":{int n=num(f,"value","zianmanager.streamer.err.interval","El intervalo debe estar entre 1 y 1440 minutos (por defecto 30).");return Map.entry(c.with(c.enabled(),n,c.announce(),c.nightVision()),"intervalo de "+n+" minutos");}
@@ -56,7 +56,7 @@ final class StreamerAdmin{
    case "weight":{
     String id=str(f,"id");int w=num(f,"weight","zianmanager.streamer.err.drop_bad","Un premio no es válido: usa un objeto o un comando de la lista blanca, con peso de 1 a 1000 y cantidad de 1 a 2304.");
     var next=new ArrayList<StreamerConfig.Drop>();boolean hit=false;
-    for(var d:c.drops()){if(d.id().equals(id)){next.add(new StreamerConfig.Drop(d.id(),w,d.item(),d.count(),d.command()));hit=true;}else next.add(d);}
+    for(var d:c.drops()){if(d.id().equals(id)){if(d.isCommand()&&!op4)throw StreamerModel.error("zianmanager.streamer.err.need_op4","Solo un OP de nivel 4 puede cambiar los drops de tipo comando.");next.add(new StreamerConfig.Drop(d.id(),w,d.item(),d.count(),d.command()));hit=true;}else next.add(d);}
     if(!hit)throw StreamerModel.error("zianmanager.streamer.err.drop_missing","Ese premio ya no existe; vuelve a abrir la pantalla.");
     return Map.entry(c.withDrops(next),"peso del drop "+id+": "+w);
    }
@@ -72,7 +72,7 @@ final class StreamerAdmin{
     boolean was=m.config().enabled();m.undo(actor,StreamerRuntime.env(),op4);audit(actor,op,"DONE","-");if(was!=m.config().enabled())StreamerRuntime.reconfigure();
     return done("zianmanager.streamer.cmd.undone","Último cambio de la configuración del streamer deshecho.");
    }
-   var before=m.config();var change=change(before,op,f);
+   var before=m.config();var change=change(before,op,f,op4);
    m.save(actor,change.getKey(),StreamerRuntime.env(),op4,change.getValue());audit(actor,op,"DONE",change.getValue());
    if(before.enabled()!=change.getKey().enabled())StreamerRuntime.reconfigure();
    return op.equals("enabled")?(change.getKey().enabled()?done("zianmanager.streamer.cmd.enabled","Modo streamer activado."):done("zianmanager.streamer.cmd.disabled","Modo streamer desactivado.")):done("zianmanager.streamer.cmd.saved","Configuración del streamer guardada.");

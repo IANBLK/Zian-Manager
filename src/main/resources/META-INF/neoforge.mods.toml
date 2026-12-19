@@ -21,6 +21,12 @@ type="required"
 versionRange="[21.1.252,)"
 side="BOTH"
 [[dependencies.zianmanager]]
+modId="ziancore"
+type="required"
+versionRange="[1.0.0,)"
+ordering="NONE"
+side="BOTH"
+[[dependencies.zianmanager]]
 modId="lootr"
 type="optional"
 versionRange="[0,)"

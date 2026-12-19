@@ -22,7 +22,7 @@ Administrators configure appearance, dialogue and command buttons. Merchants exc
 Configure entrances and daily time by world. Players can consult their own remaining time; configuration remains administrator-only. Combat definitions, mobs, bosses, waves, encounters and combat reward tables are now managed by **Zian Mobs**, a separate mod. Existing Manager combat definitions are retained for its guarded import workflow.
 
 ## Installation
-Minecraft 1.21.1, Java 21 and NeoForge 21.1.252 or newer for Minecraft 1.21.1. Install on client and server. Lootr and LuckPerms are optional integrations; Cobblemon and RCT API are not required. Open /zianmanager with administrative access. Existing saves must be backed up before migration. Rassvet-specific server plugins and Mundo Casas tools are separate and are not bundled.
+Minecraft 1.21.1, Java 21 and NeoForge 21.1.252 or newer for Minecraft 1.21.1. Install on client and server. Requires [Zian Core](https://www.curseforge.com/minecraft/mc-mods/zian-core). Lootr and LuckPerms are optional integrations; Cobblemon and RCT API are not required. Open /zianmanager with administrative access. Existing saves must be backed up before migration. Rassvet-specific server plugins and Mundo Casas tools are separate and are not bundled.
 
 ## License and credits
 Original code uses MIT. Imported models, skins and other artwork retain their separate rights and notices. The maintainer identifies https://es.namemc.com/ as the source of the 27 additional NPC skins and states they are publicly distributed; this is source attribution, not a claim that NameMC or Zian authored them or that they are MIT licensed.

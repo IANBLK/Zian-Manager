@@ -5,7 +5,7 @@ base { archivesName='zianmanager' }
 java.toolchain.languageVersion=JavaLanguageVersion.of(21)
 repositories { mavenCentral(); maven { url='https://www.cursemaven.com' }; maven { url 'https://cursemaven.com'; content { includeGroup 'curse.maven' } } }
 neoForge {
- version='21.1.267'
+ version='21.1.268'
  accessTransformers.from(file('src/main/resources/META-INF/accesstransformer.cfg'))
  runs {
   client { client() }

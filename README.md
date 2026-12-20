@@ -29,7 +29,7 @@ Original code uses MIT. Imported models, skins and other artwork retain their se
 
 ## Latest update — 0.3.0
 
-Manager now focuses on personal dungeon chests and chest reward tables, reusable vaults with GUI and commands, dialogue/trading NPCs, dungeon entrances and per-world time limits. Combat editing belongs to Zian Mobs. Legacy combat definitions remain available for guarded import; existing active encounters retain their completion and delivery handling. Physical NPC trades exchange 1–4 payment stacks for 1–4 result stacks with unlimited stock, including modded item components. Administrator setup copies hotbar slots 1–4 as payment and 6–9 as output; slot 5 is ignored. The trading GUI has more spacing and full hover details. Protocol manager20: update both sides.
+Manager now focuses on personal dungeon chests and chest reward tables, reusable vaults with GUI and commands, dialogue/trading NPCs, dungeon entrances and per-world time limits. Combat editing belongs to Zian Mobs. Legacy combat definitions remain available for guarded import; existing active encounters retain their completion and delivery handling. Physical NPC trades exchange 1–4 payment stacks for 1–4 result stacks with unlimited stock, including modded item components. Administrator setup copies hotbar slots 1–4 as payment and 6–9 as output; slot 5 is ignored. The trading GUI has more spacing and full hover details. Protocol manager21: update both sides.
 
 ## Novedades — Español
 

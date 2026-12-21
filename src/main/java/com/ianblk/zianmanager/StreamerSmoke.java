@@ -13,7 +13,7 @@ import java.util.concurrent.atomic.AtomicLong;
 public final class StreamerSmoke{
  private boolean done;
  public StreamerSmoke(){if(!StreamerRuntime.smoke())return;NeoForge.EVENT_BUS.addListener(this::tick);}
- private static void wipe(Path dir)throws java.io.IOException{if(!Files.exists(dir))return;try(var walk=Files.walk(dir)){for(var p:walk.sorted(Comparator.reverseOrder()).toList())Files.delete(p);}}
+ private static void wipe(Path dir)throws java.io.IOException{if(!Files.exists(dir))return;try(var walk=Files.walk(dir)){for(var p:walk.sorted(Comparator.reverseOrder()).toList())Files.deleteIfExists(p);}}
  private static void check(boolean ok,String what){if(!ok)throw new IllegalStateException(what);}
  private void tick(ServerTickEvent.Post event){
   if(done||StreamerRuntime.model()==null)return;done=true;var server=event.getServer();

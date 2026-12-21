@@ -33,7 +33,7 @@ public final class OpAlerts {
         if (server != null && op(player)) RAISED.values().forEach(text -> send(player, text));
     }
 
-    private static boolean op(ServerPlayer player) { return server.getPlayerList().isOp(player.getGameProfile()); }
+    private static boolean op(ServerPlayer player) { return server.getPlayerList().isOp(player.getGameProfile()) || com.ianblk.zianmanager.permission.ManagerPermissions.allows(player.createCommandSourceStack(), "admin", true); }
 
     private static void send(ServerPlayer player, Component text) {
         player.sendSystemMessage(Messages.format(text.copy().withStyle(ChatFormatting.RED)));

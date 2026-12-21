@@ -1,32 +1,51 @@
 # Zian Manager
 
-**Requires Zian Core** (`ziancore`) on client and server. / **Requiere Zian Core** en cliente y servidor.
+Dungeon and server services for your community: reward chests, vaults, NPCs, entrances, playtime limits and quests. / Servicios de dungeon y de servidor: cofres de botín, vaults, NPC, entradas, límites de tiempo y misiones.
 
-**Language notice:** The current in-game interface, preset dialogues and administrator messages are primarily Spanish. English localization is incomplete. The English guide explains the controls and includes their Spanish button names. Changing Minecraft to English does not translate administrator-written NPC names, dialogues or configuration text.
+## 📖 Guide / Guía
 
-[English user and administrator guide](https://github.com/IANBLK/Zian-Manager/blob/main/docs/GUIDE.md) · [Guía en español](https://github.com/IANBLK/Zian-Manager/blob/main/docs/GUIA_ES.md)
+**Full guide with installation, commands, permissions and configuration:** [English](https://ianblk.github.io/Zian-Docs/en/manager/) · [Español](https://ianblk.github.io/Zian-Docs/manager/)
 
-## Dungeon configuration moved to Zian Mobs / Configuración de dungeons trasladada
+All Zian mods: [ianblk.github.io/Zian-Docs/en](https://ianblk.github.io/Zian-Docs/en/) · [ianblk.github.io/Zian-Docs](https://ianblk.github.io/Zian-Docs/)
 
-Dungeon zones, mobs, bosses, waves, encounters and mob/boss loot tables have moved from **Zian Manager to Zian Mobs**. Configure combat in Zian Mobs. Manager retains chest loot, vaults, NPCs/trades, entrances and world time limits. For existing Manager definitions, use the guarded import preview in Mobs after backing up the world; pending delivery receipts are not moved.
+> **Combat lives in Zian Mobs.** Dungeon zones, mobs, bosses, waves and combat rewards are configured in **Zian Mobs**. Manager keeps its old definitions so Mobs can import them (back up the world first; pending delivery receipts are not moved).
 
-La configuración de zonas de dungeon, mobs, jefes, oleadas, encuentros y tablas de loot de mobs/jefes pasó de **Zian Manager a Zian Mobs**. Las definiciones antiguas se conservan para importarlas con la vista previa protegida de Mobs; respalda el mundo antes y no elimines los datos antiguos. Los recibos de entregas pendientes no se trasladan.
+## What it does
 
-Build the services around your dungeon with native administrator menus: personal reward chests, reusable vanilla vaults, dialogue NPCs, physical trading, dungeon entrances and per-world playtime limits.
+- **Personal reward chests:** each player gets their own roll and their own cooldown, with key requirements and editable loot tables.
+- **Reusable vanilla vaults**, with separate normal and ominous cooldowns.
+- **Dialogue NPCs** with buttons and **unlimited trading** (up to four payment stacks for up to four results; items keep their components).
+- **Dungeon entrances** with safe arrival points and **daily time limits per world**, with an on-screen timer.
+- **Step-by-step quests between NPCs**, **nicknames** with a word filter, **custom NPC skins** and a **streamer mode** for Twitch.
+- Everything is managed in game from `/zianmanager`. Pending deliveries keep their result for review and recovery. Optional SQLite storage through Zian Core.
 
-## Personal rewards and vaults
-Configure chest reward tables, per-player renewal and key requirements in game. Each player receives their own reward roll and cooldown. Vaults support independent normal/ominous cooldown settings through both GUI and commands. Pending deliveries retain their recorded result for recovery and review.
+## Requirements
 
-## Dialogue NPCs and unlimited trades
-Administrators configure appearance, dialogue and command buttons. Merchants exchange up to four payment stacks for up to four result stacks with fixed quantities and unlimited stock. Vanilla and modded items keep their components. Setup copies hotbar slots 1–4 for payment and 6–9 for results without consuming them; slot 5 separates both sides. Players use their inventory to pay and must have room for the complete result. The GUI separates offers, payment, rewards and inventory.
+Install on **client and server**:
 
-## Dungeon services
-Configure entrances and daily time by world. Players can consult their own remaining time; configuration remains administrator-only. Combat definitions, mobs, bosses, waves, encounters and combat reward tables are now managed by **Zian Mobs**, a separate mod. Existing Manager combat definitions are retained for its guarded import workflow.
+| | Version |
+|---|---|
+| Minecraft | 1.21.1 |
+| NeoForge | 21.1.268 (21.1.252 or newer) |
+| Java | 21 |
+| **Zian Core** | 1.0.0 or newer (required) |
+| Lootr | optional |
+| LuckPerms | optional |
 
-## Installation
-Minecraft 1.21.1, Java 21 and NeoForge 21.1.252 or newer for Minecraft 1.21.1. Install on client and server. Lootr and LuckPerms are optional integrations; Cobblemon and RCT API are not required. Open /zianmanager with administrative access. Existing saves must be backed up before migration. Rassvet-specific server plugins and Mundo Casas tools are separate and are not bundled.
+Cobblemon and RCT API are **not** required.
+
+**Language notice:** most in-game texts are written in Spanish first; English translations exist, but NPC names, dialogues and other texts written by the administrator are never translated.
+
+## Español
+
+- **Cofres de botín personales** (cada jugador tiene su tirada y su espera), **vaults vanilla reutilizables**, **NPC con diálogo y comercio ilimitado**, **entradas de dungeon** con llegada segura y **tiempo diario por mundo**.
+- **Misiones por pasos entre NPC**, **apodos** con filtro de palabras, **skins de NPC** y **modo streamer** para Twitch. Todo desde el panel `/zianmanager`.
+- El combate (zonas, mobs, jefes, oleadas) se configura ahora en **Zian Mobs**.
+- Requisitos: Minecraft 1.21.1, NeoForge 21.1.268, Java 21 y **Zian Core**, en cliente y servidor. Lootr y LuckPerms son opcionales.
+- **Guía completa:** [ianblk.github.io/Zian-Docs/manager](https://ianblk.github.io/Zian-Docs/manager/)
 
 ## License and credits
+
 Original code uses MIT. Imported models, skins and other artwork retain their separate rights and notices. The maintainer identifies https://es.namemc.com/ as the source of the 27 additional NPC skins and states they are publicly distributed; this is source attribution, not a claim that NameMC or Zian authored them or that they are MIT licensed.
 
 ## Latest update — 0.4.1

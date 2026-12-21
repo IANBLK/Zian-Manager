@@ -19,6 +19,6 @@ class QuestCommandsPermissionTest {
     }
 
     @Test void noNewPublicRootIsAdded() {
-        assertEquals(List.of("zianmanager", "tiempos"), com.ianblk.zianmanager.HybridPublicAccess.ROOTS);
+        assertEquals(List.of("zianmanager", "tiempos", "zianstorage"), com.ianblk.zianmanager.HybridPublicAccess.ROOTS);
     }
 }

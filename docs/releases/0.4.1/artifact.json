@@ -1,0 +1,39 @@
+{
+  "name": "Zian Manager",
+  "projectId": 1738223,
+  "version": "0.4.1",
+  "jar": "zianmanager-0.4.1.jar",
+  "sha256": "7e9d56cfc7d906db0ce4b34e10a72a70e77a592a1d0c82e18f8a79bc52b7c753",
+  "dependencies": {
+    "zianmanager": [
+      {
+        "modId": "minecraft",
+        "type": "required",
+        "versionRange": "[1.21.1]",
+        "side": "BOTH"
+      },
+      {
+        "modId": "neoforge",
+        "type": "required",
+        "versionRange": "[21.1.252,)",
+        "side": "BOTH"
+      },
+      {
+        "modId": "ziancore",
+        "type": "required",
+        "versionRange": "[1.0.0,)",
+        "ordering": "NONE",
+        "side": "BOTH"
+      },
+      {
+        "modId": "lootr",
+        "type": "optional",
+        "versionRange": "[0,)",
+        "ordering": "AFTER",
+        "side": "BOTH"
+      }
+    ]
+  },
+  "license": "MIT (code); separate artwork permissions — see META-INF/ARTWORK-NOTICE.txt",
+  "uploaded": false
+}

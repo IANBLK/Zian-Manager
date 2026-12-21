@@ -1,0 +1,1 @@
+7e9d56cfc7d906db0ce4b34e10a72a70e77a592a1d0c82e18f8a79bc52b7c753  zianmanager-0.4.1.jar

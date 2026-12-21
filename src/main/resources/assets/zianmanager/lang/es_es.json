@@ -585,6 +585,8 @@
   "zianmanager.ui.x_units": "%s unidades",
   "zianmanager.ui.each_item_real": "Cada objeto: % real",
   "zianmanager.ui.x_items_per_delivery": "%s objetos por entrega",
+  "zianmanager.ui.x_item_per_delivery": "%s objeto por entrega",
+  "zianmanager.ui.x_item": "%s objeto",
   "zianmanager.ui.x_items": "%s objetos",
   "zianmanager.ui.external_table_optional_2": "Tabla externa · Opcional",
   "zianmanager.ui.item_amount": "Cantidad del objeto",
